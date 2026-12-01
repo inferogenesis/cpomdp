@@ -50,7 +50,7 @@ repos:
   # local run (`markdownlint-cli2`) and this hook judge the docs identically.
   # pre-commit provisions its own Node, so no global install is needed.
   - repo: https://github.com/DavidAnson/markdownlint-cli2
-    rev: v0.24.0
+    rev: v0.24.2
     hooks:
       - id: markdownlint-cli2
         # Pinned so pre-commit fetches its own Node rather than using whatever the
@@ -68,7 +68,7 @@ repos:
   # Python (cspell splits snake_case into real words, so it mostly catches
   # docstring/comment typos — code identifiers are allow-listed in cspell.json).
   - repo: https://github.com/streetsidesoftware/cspell-cli
-    rev: v10.4.0
+    rev: v10.4.1
     hooks:
       - id: cspell
         # cspell-cli v10 needs Node >= 22.18. Same reasoning as markdownlint above.
@@ -99,7 +99,7 @@ repos:
   # Enforce Conventional Commit messages (feat:, fix:, docs:, ...), matching the
   # style already used in the git history. Runs at the commit-msg stage.
   - repo: https://github.com/compilerla/conventional-pre-commit
-    rev: v4.4.0
+    rev: v4.5.0
     hooks:
       - id: conventional-pre-commit
         stages: [commit-msg]
