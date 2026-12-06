@@ -392,7 +392,7 @@ def log_noise_increment() -> sympy.Expr:
     # the call would mean writing the 1/k! weights down by hand, which is the one thing
     # this function exists not to do.
     noise_log = sympy.Function("l")
-    applied = noise_log(MU)  # ty: ignore[call-non-callable]
+    applied = noise_log(MU)  # ty: ignore[not-callable]
     taylor = sum(
         applied.diff(MU, order) * H**order / sympy.factorial(order)
         for order in range(1, DERIVATIVE_ORDER + 1)
