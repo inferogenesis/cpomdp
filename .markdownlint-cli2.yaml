@@ -28,6 +28,10 @@ config:
   # different "## ADR-NNN" parents; only flag duplicate *siblings*.
   MD024:
     siblings_only: true
+  # API pages cross-reference symbols with mkdocs-autorefs links such as
+  # [`Agent`][cpomdp.Agent]. Their labels are resolved when the site builds, not
+  # defined in the file, so this rule cannot check them; the strict docs build does.
+  MD052: false
 
 # The docs site single-sources these from the project root via mkdocs snippet
 # includes (--8<--), so they aren't standalone documents — don't lint the stubs.
