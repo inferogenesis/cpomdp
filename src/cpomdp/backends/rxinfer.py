@@ -131,7 +131,7 @@ def _julia() -> _JuliaModule:
     Julia in it.
     """
     try:
-        import juliapkg  # ty:ignore[unresolved-import]
+        import juliapkg  # ty:ignore[import-not-found]
 
         if importlib.util.find_spec("juliacall") is None:
             raise ImportError("juliacall")
@@ -143,7 +143,7 @@ def _julia() -> _JuliaModule:
         ) from exc
 
     _declare_rxinfer(juliapkg)
-    from juliacall import Main as jl  # ty:ignore[unresolved-import]
+    from juliacall import Main as jl  # ty:ignore[import-not-found]
 
     jl.seval("using RxInfer")
     jl.seval(_MODEL_SRC)

@@ -140,7 +140,7 @@ def _kwdefaulted(world):
 def test_the_walk_finds_a_planted_reference(leak):
     world = World(_model())
     agent = ScoredAgent(_model())
-    agent._leak = leak(world)  # ty: ignore[unresolved-attribute]
+    agent._leak = leak(world)  # ty: ignore[missing-attribute]
     assert id(world) in _reachable(agent)
 
 
@@ -158,7 +158,7 @@ def test_the_walk_finds_a_reference_parked_on_the_class():
 def test_the_walk_finds_a_planted_parameter():
     truth = _model()
     agent = ScoredAgent(_model())
-    agent._leak = truth.dynamics_matrix  # ty: ignore[unresolved-attribute]
+    agent._leak = truth.dynamics_matrix  # ty: ignore[missing-attribute]
     assert id(truth.dynamics_matrix) in _reachable(agent)
 
 
