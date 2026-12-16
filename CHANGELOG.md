@@ -12,7 +12,8 @@ Everything worth noting lands here. The format follows [Keep a Changelog](https:
   only once it is seven days old (ADR-093). None of this changes what an install of
   cpomdp resolves to.
 - The lock moves past every advisory the audit found when it was added, in eight
-  packages. pillow, which `examples` installs, moves to 13.0.0.
+  packages. pillow, which `examples` installs, moves to 13.0.0, and filelock is another
+  of the eight.
 - `rxinfer` brings in filelock and semver through juliapkg, and the development tools
   bring in filelock as well. filelock moves to 4.4.1, past the advisories the audit found
   when it was added and thirty reported since, which 4.3.0 fixes. semver moves to 3.2.1,
