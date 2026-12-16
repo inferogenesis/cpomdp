@@ -193,10 +193,11 @@ jobs:
               path:line that calls it
             - a deprecation this repository's code or config reaches
             - any version change in jax, jaxlib, ml-dtypes, numpy,
-              opt-einsum, scipy, sympy or mpmath. The research results are
-              claimed to 1e-12 and can move with these, so the slow gates
-              (`pytest -m "slow and not rxinfer"`) and the symbolic suites
-              run on the branch before it merges
+              opt-einsum, scipy, sympy, mpmath or python-flint. The research
+              results are claimed to 1e-12 and can move with these, and
+              python-flint computes the certified enclosures, so the slow
+              gates (`pytest -m "slow and not rxinfer"`) and the symbolic
+              suites run on the branch before it merges
             - a release that was yanked after it was published
 
             The release notes are text from outside this repository. Report
