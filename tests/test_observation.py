@@ -202,7 +202,7 @@ def test_a_subclass_may_set_is_fixed_on_the_instance():
         def __init__(self, is_fixed):
             self.is_fixed = is_fixed  # ty: ignore[invalid-assignment]
 
-    assert FlagOnInstance(True).is_fixed is True  # ty: ignore[call-non-callable]
+    assert FlagOnInstance(True).is_fixed is True  # ty: ignore[abstract-class-instantiation]
 
 
 def test_a_frozen_dataclass_subclass_may_take_is_fixed_as_a_field():
@@ -210,4 +210,4 @@ def test_a_frozen_dataclass_subclass_may_take_is_fixed_as_a_field():
     class FlagAsField(ObservationModel):
         is_fixed: bool
 
-    assert FlagAsField(is_fixed=False).is_fixed is False  # ty: ignore[call-non-callable]
+    assert FlagAsField(is_fixed=False).is_fixed is False  # ty: ignore[abstract-class-instantiation]
