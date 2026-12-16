@@ -35,8 +35,8 @@ def upper_tail(point: sympy.Expr) -> sympy.Expr:
 def to_float(expression: sympy.Expr) -> float:
     """An exact expression as a float, evaluated at forty digits first.
 
-    A bound near `1e−30` is a difference of nothing here, but several of the forms
-    this reads are, so the evaluation is done well past float precision.
+    Some of the expressions this reads are differences of nearly equal terms, so the
+    evaluation runs well past float precision before the result is rounded.
 
     Args:
         expression: a SymPy number.

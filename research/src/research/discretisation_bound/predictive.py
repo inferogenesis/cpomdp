@@ -122,13 +122,15 @@ def log_ratio_pieces(
         spread: the prior spread `σ`.
 
     Returns:
-        `G1` to `G5` at each state, by the names `cross_sum.PIECES` uses. `G2` carries
-        its minus sign, so the pieces sum to `g`.
+        `G1` to `G5` at each state, under the names `constant`, `posterior`, `prior`,
+        `log_noise` and `likelihood`. `G2` carries its minus sign, so the pieces sum to
+        `g`. Each is a float or complex array, whatever dtype `states` has.
     """
     variance_at = noise(states)
+    constant = math.log(2 * math.pi * spread**2 / variance) / 2  # G1
     return {
-        "constant": np.full_like(
-            states, math.log(2 * math.pi * spread**2 / variance) / 2
+        "constant": np.full(
+            np.shape(states), constant, dtype=np.result_type(states, float)
         ),
         "posterior": -((states - mean) ** 2) / (2 * variance),
         "prior": (states - threshold.RIDGE_MEAN) ** 2 / (2 * spread**2),

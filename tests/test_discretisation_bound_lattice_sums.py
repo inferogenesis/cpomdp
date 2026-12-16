@@ -198,6 +198,20 @@ class TestTheFloatQuadrature:
             direct, predictive.divergence(spread, reading), rel_tol=1e-8
         )
 
+    @pytest.mark.parametrize("dtype", [np.int64, np.float32, np.float64])
+    def test_the_constant_piece_keeps_its_value_whatever_the_states_dtype(self, dtype):
+        # An integer array of states must not truncate the constant to an integer.
+        spread = 0.7
+        reading = 4.0
+        mean, variance = predictive.plug_in_moments(spread, reading)
+        states = np.arange(-3, 4).astype(dtype)
+        pieces = predictive.log_ratio_pieces(states, reading, mean, variance, spread)
+        expected = math.log(2 * math.pi * spread**2 / variance) / 2
+        assert pieces["constant"].shape == states.shape
+        assert pieces["constant"].dtype == np.float64
+        assert np.all(pieces["constant"] == expected)
+        assert f"{expected:.4f}" == "1.0285"
+
     def test_the_plug_in_moments_are_the_kalman_update_at_the_frozen_noise(self):
         mean, variance = predictive.plug_in_moments(0.7, threshold.RIDGE_MEAN + 4.0)
         gain = 0.49 / 2.49
