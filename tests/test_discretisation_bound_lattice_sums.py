@@ -1,0 +1,215 @@
+"""The discretisation-bound checks' shared numerics: sixty digits, and floats.
+
+`lattice_sums` rebuilds the engine's state-lattice sums in `mpmath`, so that errors near
+`1e−30` can be read. `predictive` evaluates `p*`, the exact posterior and `KL(y)` in
+floats. Every later check of the hand derivation's Part 2 rests on one or the other, so
+both are tied down here: the rebuild to the float engine, and the floats to the rebuild.
+"""
+
+import importlib
+import math
+import pkgutil
+
+import mpmath
+import numpy as np
+import pytest
+import sympy
+
+import research.discretisation_bound
+from research.discretisation_bound import cell, lattice_sums, predictive, symbolic
+from research.explorations import threshold
+
+LARGEST = len(cell.SPREADS) - 1
+MP = lattice_sums.MP
+
+
+def test_no_module_in_the_package_reports_a_warrant():
+    # The package docstring says nothing here is the bound. A `run_checks` or a
+    # `_SOURCE` is the shape that would let one be collected as a check. Walking the
+    # package covers a module added later without a list to keep.
+    names = [
+        info.name
+        for info in pkgutil.iter_modules(research.discretisation_bound.__path__)
+    ]
+    assert {"cell", "lattice_sums", "predictive", "symbolic"} <= set(names)
+    for name in names:
+        module = importlib.import_module(f"research.discretisation_bound.{name}")
+        assert not hasattr(module, "run_checks"), name
+        assert not any(attribute.endswith("_SOURCE") for attribute in dir(module)), name
+
+
+class TestTheSixtyDigitLattice:
+    def test_the_private_context_leaves_the_global_precision_alone(self):
+        before = mpmath.mp.dps
+        lattice_sums.rebuild_prior_sums(lattice_sums.precise_spread(LARGEST))
+        assert mpmath.mp.dps == before
+        assert MP.dps == lattice_sums.DIGITS == 60
+
+    def test_a_decimal_string_is_read_exactly(self):
+        assert lattice_sums.to_precise("5.8") == MP.mpf(29) / 5
+        assert lattice_sums.to_precise(cell.STATE_STEP) == MP.mpf(3) / 200
+
+    def test_the_lattice_is_the_declared_one(self):
+        spread = lattice_sums.precise_spread(LARGEST)
+        sums = lattice_sums.rebuild_prior_sums(spread)
+        step = 24 * spread / 1600
+        roundoff = MP.mpf(10) ** -55
+        assert len(sums.nodes) == threshold.DECLARED.state_nodes
+        assert sums.nodes[0] == lattice_sums.RIDGE_MEAN - lattice_sums.state_reach(
+            spread
+        )
+        assert abs(sums.nodes[-1] - (lattice_sums.RIDGE_MEAN + 12 * spread)) < roundoff
+        assert (
+            max(
+                abs(after - before - step)
+                for before, after in zip(sums.nodes, sums.nodes[1:], strict=False)
+            )
+            < roundoff
+        )
+        assert sums.weights[0] == sums.weights[-1] == step / 2
+        assert set(sums.weights[1:-1]) == {step}
+        nodes = lattice_sums.observation_nodes(spread)
+        reach = lattice_sums.observation_reach(spread)
+        assert len(nodes) == threshold.DECLARED.observation_nodes
+        assert nodes[0] == lattice_sums.RIDGE_MEAN - reach
+        assert abs(nodes[-1] - (lattice_sums.RIDGE_MEAN + reach)) < roundoff
+        assert (
+            abs(nodes[1] - nodes[0] - lattice_sums.observation_step(spread)) < roundoff
+        )
+
+    @pytest.mark.parametrize("spread_index", [0, 7, LARGEST])
+    def test_the_rebuild_matches_the_float_engine(self, spread_index):
+        # The sixty-digit margins mean nothing unless these are the engine's sums.
+        departures = lattice_sums.engine_departure(spread_index)
+        assert set(departures) == {"mean", "variance", "divergence"}
+        assert max(departures.values()) < 1e-12, departures
+
+    def test_the_module_runs_and_its_assertions_hold(self, capsys):
+        lattice_sums.main()
+        assert "sigma = 0.0050" in capsys.readouterr().out
+
+    def test_the_prior_sums_do_not_depend_on_the_spread(self):
+        # In prior widths the three prior sums are the same lattice sum at every spread.
+        errors = set()
+        for spread_index in range(len(cell.SPREADS)):
+            sums = lattice_sums.rebuild_prior_sums(
+                lattice_sums.precise_spread(spread_index)
+            )
+            errors.add(
+                (
+                    MP.nstr(sums.mass_error, 6),
+                    MP.nstr(sums.second_error / sums.spread**2, 6),
+                    MP.nstr(sums.variance / sums.spread**2 - 1, 6),
+                )
+            )
+        assert errors == {("-3.56262e-33", "-5.20056e-31", "-5.16493e-31")}
+
+    def test_the_first_moment_error_at_the_largest_spread(self):
+        sums = lattice_sums.rebuild_prior_sums(lattice_sums.precise_spread(LARGEST))
+        assert MP.nstr(sums.first_error, 5) == "-1.1266e-32"
+
+    def test_the_lattice_centres_the_prior_exactly(self):
+        # The lattice is symmetric about the prior mean, so the grid mean has no error
+        # for a later bound to be compared with.
+        sums = lattice_sums.rebuild_prior_sums(lattice_sums.precise_spread(LARGEST))
+        assert abs(sums.mean - lattice_sums.RIDGE_MEAN) < MP.mpf(10) ** -50
+
+    def test_the_node_errors_at_the_low_box_edge(self):
+        sums = lattice_sums.rebuild_prior_sums(lattice_sums.precise_spread(LARGEST))
+        node = lattice_sums.rebuild_node_sums(
+            sums, lattice_sums.observation_nodes(sums.spread)[0]
+        )
+        assert MP.nstr(node.cross_error, 4) == "-7.826e-18"
+        assert MP.nstr(node.plug_in_mass_error, 4) == "-2.044e-19"
+        assert MP.nstr(node.joint_error, 3) == "-4.8e-36"
+
+    def test_the_symbolic_normal_agrees_with_the_sixty_digit_one(self):
+        for point in (sympy.Integer(0), sympy.Integer(1), sympy.Integer(12)):
+            precise_point = lattice_sums.to_precise(point)
+            assert math.isclose(
+                symbolic.to_float(symbolic.standard_normal(point)),
+                float(lattice_sums.standard_normal(precise_point)),
+                rel_tol=1e-15,
+            )
+            assert math.isclose(
+                symbolic.to_float(symbolic.upper_tail(point)),
+                float(lattice_sums.upper_tail(precise_point)),
+                rel_tol=1e-15,
+            )
+
+
+class TestTheFloatQuadrature:
+    @pytest.mark.parametrize("offset", [-14.0, 0.0, 14.0])
+    def test_the_predictive_agrees_with_the_sixty_digit_one(self, offset):
+        precise = float(
+            lattice_sums.predictive_density(
+                lattice_sums.precise_spread(LARGEST),
+                lattice_sums.RIDGE_MEAN + MP.mpf(offset),
+            )
+        )
+        floated = predictive.density(
+            threshold.SPREADS[LARGEST], threshold.RIDGE_MEAN + offset
+        )
+        assert math.isclose(floated.real, precise, rel_tol=1e-10)
+        assert floated.imag == 0.0
+
+    def test_the_posterior_log_density_is_the_log_of_the_predictive(self):
+        reading = threshold.RIDGE_MEAN + 3.0
+        assert math.isclose(
+            predictive.posterior(0.7, reading).log_density,
+            math.log(predictive.density(0.7, reading).real),
+            rel_tol=1e-10,
+        )
+
+    def test_the_divergence_agrees_with_the_sixty_digit_one(self):
+        # The rebuild's cross integral plus log p* is the same KL, from the grid's own
+        # plug-in moments, which sit within parts in 1e30 of the exact ones.
+        sums = lattice_sums.rebuild_prior_sums(lattice_sums.precise_spread(LARGEST))
+        for offset in (-6.0, 0.0, 9.0):
+            node = lattice_sums.rebuild_node_sums(
+                sums, lattice_sums.RIDGE_MEAN + MP.mpf(offset)
+            )
+            precise = float(node.cross_integral + MP.log(node.predictive))
+            floated = predictive.divergence(
+                threshold.SPREADS[LARGEST], threshold.RIDGE_MEAN + offset
+            )
+            assert math.isclose(floated, precise, rel_tol=1e-9, abs_tol=1e-12)
+
+    def test_the_divergence_is_the_definition_on_the_state_axis(self):
+        # KL(q || p(x|y)) summed over states, against the split the module uses.
+        spread = 0.7
+        reading = threshold.RIDGE_MEAN + 2.0
+        mean, variance = predictive.plug_in_moments(spread, reading)
+        states = threshold.RIDGE_MEAN + spread * predictive.STANDARD_NODES
+        step = spread * predictive.STANDARD_STEP
+        plug_in = np.exp(-((states - mean) ** 2) / (2 * variance)) / math.sqrt(
+            2 * math.pi * variance
+        )
+        posterior_density = predictive.posterior(spread, reading).weights / step
+        kept = plug_in > 1e-300
+        direct = float(
+            np.sum(
+                plug_in[kept]
+                * (np.log(plug_in[kept]) - np.log(posterior_density[kept]))
+            )
+            * step
+        )
+        assert math.isclose(
+            direct, predictive.divergence(spread, reading), rel_tol=1e-8
+        )
+
+    def test_the_plug_in_moments_are_the_kalman_update_at_the_frozen_noise(self):
+        mean, variance = predictive.plug_in_moments(0.7, threshold.RIDGE_MEAN + 4.0)
+        gain = 0.49 / 2.49
+        assert math.isclose(mean, threshold.RIDGE_MEAN + gain * 4.0, rel_tol=1e-15)
+        assert math.isclose(variance, 0.49 * 2.0 / 2.49, rel_tol=1e-15)
+
+    def test_the_reach_is_nine_predictive_spreads(self):
+        assert math.isclose(
+            predictive.observation_reach(0.7), 9.0 * math.sqrt(2.49), rel_tol=1e-15
+        )
+        assert math.isclose(
+            predictive.observation_reach(0.7),
+            float(lattice_sums.observation_reach(lattice_sums.precise_spread(LARGEST))),
+            rel_tol=1e-15,
+        )

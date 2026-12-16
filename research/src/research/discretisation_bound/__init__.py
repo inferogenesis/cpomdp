@@ -8,6 +8,10 @@ inequalities as identities with a manifestly non-negative remainder where it can
 its constants as exact numbers. Where a bound is a claim about every point of a strip,
 the bound is corroborated numerically on a grid and is not proved there.
 
+Two kinds of number appear, and each licenses something different. Floats
+corroborate. Sixty-digit `mpmath` sums (`lattice_sums`) read errors that sit below
+float roundoff, and are accurate without being certified.
+
 Nothing in it is the bound. No module evaluates `δ_ref` or reports a warrant. The suite
 that does is written against this derivation's commit and emits `CERTIFIED`.
 
