@@ -70,12 +70,20 @@ def to_precise(value: sympy.Expr | int | str) -> mpmath.mpf:
     the nearest float.
 
     Args:
-        value: a number, exact where SymPy holds it exactly, or a decimal string.
+        value: an exact number, as SymPy holds it, or a decimal string.
 
     Returns:
         The same number in `MP`.
+
+    Raises:
+        TypeError: if the value is a float or holds one. A float carries sixteen
+            digits, so the result would not be the number it looks like.
     """
     exact = sympy.Rational(value) if isinstance(value, str) else sympy.sympify(value)
+    if exact.has(sympy.Float):
+        raise TypeError(
+            f"{value!r} is not exact. Pass a rational or a decimal string, not a float."
+        )
     return MP.mpf(str(sympy.N(exact, DIGITS + 20)))
 
 
@@ -465,7 +473,12 @@ def engine_departure(spread_index: int, readings: int = 5) -> dict[str, float]:
         The relative departure of `μ̂` and of `ŝ²`, and the largest absolute departure
         of `KL_grid` in nats, by name. The divergence is compared absolutely because
         it is itself as small as `1e−9` nats at the smallest spread.
+
+    Raises:
+        ValueError: if `readings` is under two, which cannot span the box.
     """
+    if readings < 2:
+        raise ValueError(f"readings must be at least two, got {readings}")
     from cpomdp._lab.reference.gap import averaged_inference_gap
     from cpomdp._lab.reference.ladder import PLUG_IN_RUNG
     from cpomdp._lab.reference.likelihood import StateDependentNoiseLikelihood

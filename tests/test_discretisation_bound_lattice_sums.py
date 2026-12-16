@@ -9,6 +9,8 @@ both are tied down here: the rebuild to the float engine, and the floats to the 
 import importlib
 import math
 import pkgutil
+import subprocess
+import sys
 
 import mpmath
 import numpy as np
@@ -38,6 +40,20 @@ def test_no_module_in_the_package_reports_a_warrant():
         assert not any(attribute.endswith("_SOURCE") for attribute in dir(module)), name
 
 
+def test_the_package_refuses_to_run_with_assertions_stripped():
+    # Every check in the package is an `assert`. Under `python -O` a module would
+    # print its table and check nothing, so the import fails instead.
+    stripped = subprocess.run(
+        [sys.executable, "-O", "-c", "import research.discretisation_bound"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert stripped.returncode != 0
+    assert "RuntimeError" in stripped.stderr
+    assert "-O" in stripped.stderr
+
+
 class TestTheSixtyDigitLattice:
     def test_the_private_context_leaves_the_global_precision_alone(self):
         before = mpmath.mp.dps
@@ -48,6 +64,15 @@ class TestTheSixtyDigitLattice:
     def test_a_decimal_string_is_read_exactly(self):
         assert lattice_sums.to_precise("5.8") == MP.mpf(29) / 5
         assert lattice_sums.to_precise(cell.STATE_STEP) == MP.mpf(3) / 200
+
+    @pytest.mark.parametrize("inexact", [0.1, sympy.Float("0.1"), 2 * sympy.Float(3)])
+    def test_a_float_is_refused_because_it_is_not_exact(self, inexact):
+        with pytest.raises(TypeError, match="exact"):
+            lattice_sums.to_precise(inexact)
+
+    def test_the_engine_comparison_needs_two_readings(self):
+        with pytest.raises(ValueError, match="at least two"):
+            lattice_sums.engine_departure(0, readings=1)
 
     def test_the_lattice_is_the_declared_one(self):
         spread = lattice_sums.precise_spread(LARGEST)
