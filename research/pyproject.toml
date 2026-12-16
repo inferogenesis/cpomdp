@@ -8,7 +8,13 @@ requires-python = ">=3.11"
 classifiers = ["Private :: Do Not Upload"]
 dependencies = [
     "warrantlib>=0.3",
+    # Extended-precision arithmetic for lattice sums whose errors sit near 1e-30. sympy
+    # already brings it in. It is named because the checks import it directly.
+    "mpmath>=1.3",
     "numpy>=1.24",
+    # Ball arithmetic (Arb), for the one step of the discretisation bound that has to be
+    # a certified enclosure and not a float.
+    "python-flint>=0.7",
     "scipy>=1.15.3",
     "sympy>=1.13",
 ]

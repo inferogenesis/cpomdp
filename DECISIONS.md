@@ -5940,3 +5940,64 @@ alone.
   two actions, listed before `actions`, would confine the skip to them at the cost of a
   second actions pull request in a month that moves them. I chose one group, because
   fewer pull requests was the point of this change.
+
+## ADR-095 — python-flint supplies ball arithmetic to the research package, and its version is gated
+
+**Date:** 2026-12-16
+**Status:** Accepted
+**Supersedes:** ADR-093's sentence "A version change in jax, jaxlib, ml-dtypes, numpy,
+opt-einsum, scipy, sympy or mpmath is a blocker until the slow gates and the symbolic
+suites have run on the branch". The list now ends "sympy, mpmath or python-flint".
+**Phase:** v0.5.2 (GATE-D4 research)
+
+### Decision
+
+The research package depends on `python-flint`, which wraps FLINT and with it Arb. Arb
+computes in balls. A ball is an interval that contains the true value, so a bound that
+holds of the ball holds of the value.
+
+A version change in python-flint is a blocker in the dependency review until the slow
+gates and the symbolic suites have run on the branch, on the terms ADR-093 set for the
+eight packages it named. `claude-review.yml` names python-flint in that list. The rest
+of ADR-093 stands.
+
+The research package now names `mpmath` among its dependencies as well. SymPy already
+brought it into the lock and ADR-093 already gated it, so nothing changes for it.
+
+### Why the derivation needs certified values
+
+The discretisation bound for GATE-D4 is derived by hand in
+`research/discretisation_bound_hand_derivation.md`, and code checks each bound
+numerically. A float check corroborates a bound on the points it tries. That is enough
+where the proof is the hand argument and the code only watches for a slip.
+
+Lemma 3 of step 1.8 is different, because computed values are a step of its proof. It
+needs the posterior variance of the reading's pull, `V(u)`, to stay under 10 at every
+reading in a rectangle. The notes get that from `V` at readings 0.04 apart and a bound
+on its slope between them. A float at each reading would leave the proof resting on an
+uncontrolled rounding and quadrature error. The notes use Arb for those values, and the
+check follows them: Arb's integrator returns a ball that contains each integral.
+
+JAX has no interval type, so the engine's own arithmetic cannot supply this.
+
+### Why its version is gated
+
+The enclosures are recomputed by `research.discretisation_bound.pull_variance`, which
+lands after this record. Its run over all fifteen spreads is marked slow, so the tests a
+pull request runs certify two of the fifteen. A release of python-flint, or of the
+FLINT its wheels bundle, that changed an enclosure at another spread would show only in
+the slow gates.
+
+### Consequences
+
+- A plain `uv sync` installs python-flint, because the dev group includes the research
+  package. Neither `cpomdp` nor `warrantlib` depends on it, so no user's install changes.
+- python-flint 0.9.0 has wheels for CPython 3.11 to 3.14 on glibc Linux, macOS and
+  Windows. It has no musllinux wheel. jaxlib has none either and publishes no sdist, so
+  cpomdp already could not be installed there. It has no wheel for free-threaded 3.13.
+  rpds-py, which the dev group reaches through jsonschema, has none either.
+- Its licence expression is `MIT AND LGPL-3.0-or-later`. The research package is marked
+  `Private :: Do Not Upload` and is not published.
+- Ball arithmetic is used for this one lemma. Everything else in the derivation's checks
+  is SymPy, floats, or sixty-digit `mpmath` sums that are accurate without being
+  certified, and each check says which it is.
