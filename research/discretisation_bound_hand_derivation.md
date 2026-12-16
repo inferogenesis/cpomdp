@@ -1,9 +1,11 @@
 # The discretisation bound: the hand derivation
 
-`research/discretisation_bound_hand_derivation_part1.pdf` came first. It is a scan of the
-notebook Part 1 was worked in, dated 18/09/2026 to 11/10/2026. It is the original. This
-is a typed up version of that scan by AI-Claude Opus: the same steps, in the same order,
-under the notes' own numbering, so the two read side by side.
+`research/discretisation_bound_hand_derivation.pdf` came first. It is a scan of the
+notebook the derivation was worked in, and it is the original. Pages 1 to 12 are Part 1,
+dated 18/09/2026 to 11/10/2026. Pages 13 to 43 are Part 2, dated 25/10/2026 to
+16/12/2026. This is a typed up version of that scan by AI, Part 1 by Claude Opus and
+Part 2 by Claude Fable: the same steps, in the same order, under the notes' own
+numbering, so the two read side by side.
 
 The steps transcribe the scan and stop where it stops. Anything dated at the foot of
 this file is not in the scan. It is added after code has checked the steps, and says
@@ -15,11 +17,17 @@ error against the threshold `T`. D1 and D2 are tests only if `δ_ref ≤ T/k_min
 4 of `research/gate_d4_registration.md` sets that up and its RESULT of 2026-09-11 gives
 `T`. This file derives the bound. Part 1 sets up the cell and the engine, splits the error
 into four sources, and runs Route B on the state axis for the likelihood integrand and
-the four prior-side sums. The notes' step 2 takes the observation axis and the ratios the
-engine forms from those sums. The tails, the bound on `ŝ²` that sum (d) leans on, and
-the propagation into the gap come after it.
+the four prior-side sums. Part 2 takes the last state-lattice sum through Route B (step
+1.5). It bounds the state tails of all six sums, and with them the `ŝ²` that sum (d)
+leans on (step 1.6). It bounds the readings outside the observation box (step 1.7). It
+then starts on the observation axis, with the error formula and the lemma that `p*` has
+no zero near the box (step 1.8, parts A to D). The sizes that formula needs, the notes'
+step 2, which takes the ratios the engine forms from those sums and the propagation into
+the gap, and the roundoff question come after.
 
-Nothing in the steps is a measured result except the threshold RESULT the notes quote.
+Nothing in the steps is a measured result except what the notes quote from the
+threshold RESULT. Part 2's tables are computed from its bounds. Their "true" columns are
+quadrature, which the notes call uncertified.
 
 Line citations in the notes are against `main` at `2836ec5`, which was still the tip of
 `main` on 2026-09-18.
@@ -441,6 +449,858 @@ Why `R̂ ≥ R₀`: the noise `R(x) = R₀ + κx²` is at least `R₀` for every
 included. Why `ŝ² ≥ σ²/2`: once (a) to (c) and their tail terms are bounded (S3, the part
 of each integral outside the state box), `ŝ²` differs from `σ²` by far less than `σ²/2`.
 This is the only place a later bound leans on an earlier one.
+
+## Step 1.5: the cross sum's trapezoid error
+
+The scan's page 13, where Part 2 and this step start, is dated 25/10/2026. In Part 2
+the notes call the Prelims "step 0" and its numbered list "rows" or "lines" (1) to (7).
+Their "step 1.3" is the likelihood integrand above.
+
+One state-grid sum is left to prove, the one inside the divergence formula.
+
+It uses the same theorem as steps 1.3 and 1.4, Trefethen and Weideman's bound for
+functions that stay smooth off the real axis. There is a problem here. The integrand
+contains `log R(x)` and `1/R(x)`. Both fail where `R` is zero, so the strip has to stay
+clear of those points.
+
+### The sum
+
+Line (5) of the engine contains
+
+```text
+Σ_x q_i (log q_i − log J_i)        with J_i = π_i · N(y; x_i, R(x_i)) / m_π
+```
+
+so `log J_i` carries a constant `−log m_π`.
+
+```text
+Σ_x q_i (log q_i − log J_i) = Σ_x q_i g(x_i) + m_Q · log m_π
+g(x) = log q(x) − log π(x) − log N(y; x, R(x))
+```
+
+The second term is two sums already bounded in step 1.4, `m_π` in (a) and `m_Q` in (d).
+This step shows the method for bounding the first term, with the integrand
+`f(x) = q(x)·g(x)`.
+
+### Symbols
+
+```text
+Symbol           Meaning                                              Defined in
+y                one observation node                                 step 0, the lattice
+s_p              predictive spread √(σ² + 2)                          step 0, the cell
+q(x)             plug-in posterior, Gaussian, mean m_q, variance v_q  step 0, row (4)
+π(x)             prior, Gaussian, mean μ* = √10, variance σ²          step 0, row (1)
+N(y; x, R(x))    sensor likelihood: reading y from state x            step 0, row (3)
+R(x)             noise variance, 1 + 0.1x²                            the cell
+μ̂, ŝ², R̂, K      grid prior mean and variance, frozen noise,          step 0, rows (2) and (4)
+                 Kalman gain
+z = u + iv       a complex point, real part u, imaginary part v       step 1.3
+a                strip half-width, min(10σ, 1.58)                     the strip-width rule
+A₀               1 − 0.1a², the smallest real part of R in the strip  now
+Log              principal complex logarithm
+```
+
+### Step 1: `g`
+
+```text
+Log q(z)          = −½ Log(2πv_q) − (z − m_q)²/2v_q
+Log π(z)          = −½ Log(2πσ²)  − (z − μ*)²/2σ²
+Log N(y; z, R(z)) = −½ Log(2π) − ½ Log R(z) − (y − z)²/2R(z)
+```
+
+Subtract and collect constants:
+
+```text
+g(z) =   ½ Log(2πσ²/v_q)        (G1)  constant
+       − (z − m_q)²/2v_q        (G2)  posterior quadratic
+       + (z − μ*)²/2σ²          (G3)  prior quadratic
+       + ½ Log R(z)             (G4)  log of the noise
+       + (y − z)²/2R(z)         (G5)  likelihood exponent
+```
+
+This formula is the definition of `g` off the axis. Importantly, the engine never takes
+the log of `J`. It adds log-densities directly (`gap.py:125` and
+`quadrature.py:430-432`). So only this formula is being extended, not the log of a
+complex number `J(z)`, which pre-empts any branch-cut problem from the outer log.
+
+The only complex log left is `Log R(z)` in (G4). On the real axis `R(x) > 0`, so
+`Log R(x) = log R(x)`.
+
+### Step 2: smoothness in the strip, again
+
+Condition 1 needs `f` analytic (complex-differentiable) in the strip `|v| < a`, with
+`f → 0` as `|u| → ∞`.
+
+```text
+R(u + iv) = (1 + 0.1(u² − v²)) + i · 0.2uv
+Re(R) ≥ 1 − 0.1v² ≥ 1 − 0.1a² = A₀
+a ≤ 1.58  ⇒  A₀ ≥ 0.75 > 0
+```
+
+- G1, G2 and G3 are polynomials in `z`, so they are analytic everywhere.
+- G4: `Log(w)` is analytic wherever `w` avoids zero and the negative real axis.
+  `Re(R) ≥ 0.75` keeps `R(z)` in the right half-plane, so `Log R(z)` is analytic and
+  `|arg R(z)| < π/2`.
+- G5: `1/R(z)` is analytic wherever `R ≠ 0`. `Re(R) ≥ 0.75` rules that out.
+- `q(z)` is a Gaussian, so it is analytic everywhere.
+
+So `f = q·g` is analytic in the strip. The decay condition follows from step 4.
+
+### Step 3: three facts
+
+```text
+(F1)  |q(u + iv)| = q(u) · e^{v²/2v_q}
+(F2)  |(z − c)²| = |z − c|² = (u − c)² + v²         for any real c
+(F3)  ∫ q(u)(u − c)² du = v_q + (m_q − c)²          for any real c
+```
+
+- F1 is the growth fact from step 1.4, applied to `q`. To summarise: moving a Gaussian
+  a distance `v` off the axis scales it by `e^{v²/(2·variance)}`.
+- F2 holds because the modulus of a square is the square of the modulus.
+- F3 is variance plus squared offset, with `q` integrating to 1 along the axis.
+
+### Step 4: bounding each piece
+
+Condition 2 needs `∫|f(u + iv)| du ≤ M` for every `|v| < a`. By F1 and the triangle
+inequality,
+
+```text
+∫|f(u + iv)| du ≤ e^{v²/2v_q} · ∫ q(u) |g(u + iv)| du
+               ≤ e^{a²/2v_q} · (B1 + B2 + B4 + B5)
+```
+
+where `B_k` bounds `∫ q(u) |G_k| du`.
+
+**B1.** `σ²/v_q = σ²/ŝ² + σ²/R̂` lies between ½ and `2 + σ²`. So `2πσ²/v_q > 1`, the
+log is positive, and
+
+```text
+B1 = ½ Log(2π(2 + σ²))
+```
+
+**B2, the posterior quadratic.** Using F2, then F3 with `c = m_q`:
+
+```text
+∫ q · ((u − m_q)² + a²)/2v_q = (v_q + a²)/2v_q = ½ + a²/2v_q
+B2 = ½ + a²(2 + σ²)/2σ²
+```
+
+**B3, the prior quadratic.** Again F2 and F3, but with `c = μ*`:
+
+```text
+B3 = (2σ² + (12σ + K·9s_p)² + a²)/2σ²
+```
+
+The `12σ` from `μ̂` dominates here. It is a factor given away, the same as in step
+1.4 (c).
+
+**B4, the log of the noise.** The modulus of a complex log is at most its two parts
+summed.
+
+```text
+|Log R| ≤ |log|R|| + |arg R| ≤ |log|R|| + π/2
+```
+
+`|R|` has bounds on both sides:
+
+```text
+|R| ≥ Re(R) ≥ A₀
+|R| ≤ 1 + 0.1|z|² = 1 + 0.1(u² + v²)
+```
+
+Since `A₀ ≤ 1 ≤` the upper bound, `|log|R||` is at most
+`−log A₀ + log(1 + 0.1(u² + a²))`. Then `log(1 + t) ≤ t`, and F3 with `c = 0`, give
+
+```text
+B4 = ½(−log A₀ + π/2 + 0.1(2σ² + (μ* + 12σ + K·9s_p)² + a²))
+```
+
+The step `log(1 + t) ≤ t` is a factor given away. It is cheap because `t` is always
+small.
+
+**B5, the likelihood exponent.** F2 on the top and `|R| ≥ A₀` on the bottom, then F3
+with `c = y`:
+
+```text
+|(y − z)²/2R(z)| ≤ ((y − u)² + a²)/2A₀
+B5 = (2σ² + (9s_p + 12σ)² + a²)/2A₀
+```
+
+From the table in step 3, `1/v_q ≤ (2 + σ²)/σ²`, so the growth factor is
+
+```text
+e^{a²/2v_q} ≤ e^{a²/σ² + a²/2}
+```
+
+### Step 5: put it all together
+
+```text
+M ≤ e^{a²/σ² + a²/2} · B,        B = B1 + B2 + B3 + B4 + B5
+trapezoid error (whole real line) ≤ 2M/(e^{2πa/h_x} − 1)
+```
+
+| Piece | `σ ≤ 0.158` (worst) | `σ = 0.7` |
+| --- | --- | --- |
+| B1, constant | 1.27 | 1.38 |
+| B2, posterior quadratic | 101.75 | 6.84 |
+| B3, prior quadratic | 176.7 | 246.5 |
+| B4, log of the noise | 2.66 | 18.4 |
+| B5, likelihood exponent | 145.7 | 342.7 |
+| B, total | 428 | 616 |
+| growth, `a²/σ² + a²/2` | 101.25 | 6.34 |
+| `2πa/h_x` | 4189 | 945.5 |
+| error | `< e^{−4080} ≈ 10^{−1771}` | `< e^{−932} ≈ 10^{−404}` |
+
+These columns cover all 15 spreads. For `σ ≤ 0.158` the strip is `a = 10σ`. Then
+`2πa/h_x = 4189` is fixed and the growth sits between 100 and 101.25. `B` stays between
+309 and 428 across this range. Above 0.158 the strip is capped at 1.58 and the log of
+the error is about `−662/σ + 2.5/σ²`, which increases with `σ` once `σ > 0.005`. So
+`σ = 0.7` is the worst case.
+
+## Step 1.6: the state tails
+
+Steps 1.3 to 1.5 bounded the gap between an infinite trapezoid sum and the integral
+over the whole real line. The notes add that this came out about as well as it could
+have.
+
+The engine sums only the 1601 nodes in the box. To round off the work, the nodes past
+the box and the half weights at its two ends have to be covered too. Added to the Route
+B results, that gives the full state-grid error on each of the six sums.
+
+Step 1 wrote the state-grid error as S1 (box sum minus box integral) plus S3 (the
+integral outside the box). Route B never uses the box integral.
+
+```text
+Σ_box f − ∫_ℝ f = [ h Σ_{j∈ℤ} f(x_j) − ∫_ℝ f ]          Route B (steps 1.3 to 1.5)
+                 − h Σ_{j<0 or j>1600} f(x_j)            nodes past the box
+                 − (h/2)(f(x₀) + f(x₁₆₀₀))               half weights at the ends
+```
+
+Here `x_j = x₀ + jh` continues the lattice past both edges. `Σ_box f` is the engine's
+trapezoid sum, and the other two lines are what I am calling "the tail".
+
+### Symbols
+
+```text
+φ(t)          standard normal density e^{−t²/2}/√(2π)
+t             position measured in prior widths, (x − μ*)/σ. Box edges at t = ±12
+τ             position measured in posterior widths, (x − m_q)/√v_q
+n             number of posterior widths the nearest box edge is from m_q
+E             an envelope: a simple function lying above |f| on the tail
+e₀, e₁, e₂    the grid errors on the three prior sums
+p*(y)         the true density of readings, ∫π(x) N(y; x, R(x)) dx
+ε_J           the relative error of m_J, −1
+```
+
+Two lemmas are stated now. Both gain an explicit check in Python, so any reviewer can
+see they hold.
+
+**Lemma 1. A decreasing envelope's node sum lies below its integral.** Suppose
+`|f| ≤ E` past the right edge `x_N`, and `E` is decreasing there. Then
+
+```text
+h Σ_{j>N} |f(x_j)| ≤ ∫_{x_N}^∞ E(x) dx
+```
+
+The reason is that `E(x_j) ≤ E(x)` for every `x` in `[x_{j−1}, x_j]`, so
+`h·E(x_j) ≤ ∫_{x_{j−1}}^{x_j} E`. Add over `j`. One side's tail is therefore at most
+`∫_{x_N}^∞ E + (h/2)·E(x_N)`, and the left side is the mirror image.
+
+**Lemma 2. Gaussian tail integrals.** For `n > 0`:
+
+```text
+(L2a)  ∫_n^∞ φ(t) dt     ≤ φ(n)/n
+(L2b)  ∫_n^∞ t·φ(t) dt   = φ(n)
+(L2c)  ∫_n^∞ t²·φ(t) dt  = n·φ(n) + ∫_n^∞ φ  ≤ (n + 1/n)·φ(n)
+```
+
+- (L2a): `t/n ≥ 1` on the range, so `∫φ ≤ ∫(t/n)φ = φ(n)/n`.
+- (L2b): `φ′(t) = −tφ(t)`.
+- (L2c): integrate `t·(tφ(t))` by parts, then use L2a.
+
+**Units.** For the prior, `π(x) dx = φ(t) dt` and the spacing becomes `h/σ = 0.015`. So
+one side's tail is at most `∫_12^∞ E dt + 0.0075·E(12)`.
+
+### Part A: the four prior-side tails
+
+Both edges sit at `|t| = 12`, and `φ(12) = 2.15 × 10^{−32}`.
+
+```text
+(a) m_π             E(t) = φ(t)                      for |t| ≥ 12
+                    above |f|:    it is π, in t units
+                    decreasing:   φ falls from t > 0
+                    both tails:   2φ(12)(1/12 + 0.0075) = 3.9e−33
+
+(b) Σxπ             E(t) = (μ* + σ|t|)·φ(t)
+                    above |f|:    |x| ≤ μ* + |x − μ*|
+                    decreasing:   the derivative is φ(t)(σ − tμ* − σt²), negative for t ≥ 12
+                    both tails:   2φ(12)(μ*/12 + σ + 0.0075(μ* + 12σ)) = 4.5e−32
+
+(c) Σ(x − μ̂)²π      E(t) = 4σ²t²·φ(t)
+                    above |f|:    |x − μ̂| ≤ σ|t| + 12σ ≤ 2σ|t| when |t| ≥ 12
+                    decreasing:   the derivative is 4σ²t·φ(t)·(2 − t²), negative for t > √2
+                    both tails:   8σ²φ(12)(12 + 1/12 + 0.0075·144) = 1.1e−30
+
+m_J numerator, Σf_y E(t) = φ(t)/√(2π)
+                    above |f|:    N(y; x, R) ≤ (2πR)^{−½} ≤ (2π)^{−½}, since R ≥ 1
+                    decreasing:   as (a)
+                    both tails:   1.6e−33
+```
+
+The worst `σ` is 0.7 for (b) and (c), and the others do not depend on `σ`. The Route B
+errors on these four sums are below `10^{−406}` (steps 1.3 and 1.4).
+
+### Part B: pin the grid prior's mean and variance
+
+This part turns the tails from Part A into bounds on how far `μ̂`, `ŝ²`, `R̂` and `K`
+sit from their true values.
+
+First write each prior sum as its true integral plus a grid error:
+
+```text
+m_π          = 1 + e₀
+Σxπ          = μ* + e₁
+Σ(x − μ̂)²π   = σ² + (μ̂ − μ*)² + e₂
+```
+
+The third integral is the prior's variance plus the squared offset, the same as F3 in
+step 1.5. Now divide:
+
+```text
+μ̂ − μ*      = (e₁ − μ*·e₀)/(1 + e₀)                          ⇒  |μ̂ − μ*| ≤ 6e−32
+ŝ²/σ² − 1   = ((μ̂ − μ*)²/σ² + e₂/σ² − e₀)/(1 + e₀)           ⇒  |ŝ²/σ² − 1| ≤ 3e−30
+```
+
+What can now be said:
+
+- `σ²/2 ≤ ŝ² ≤ 2σ²` holds with 29 decades to spare. This closes the dependency marked
+  in steps 1.4 (d) and 1.5.
+- `|R̂ − R̄| ≤ 4e−32`. `R̂ − R̄ = 0.1(μ̂ − μ*)(μ̂ + μ*)` and `|μ̂ + μ*| ≤ 6.33`.
+- `K` is within a relative `1e−29` of `K* = σ²/(σ² + 2) = σ²/s_p²`.
+
+### Part C: where the plug-in posterior sits
+
+The last two sums are centred on the posterior mean `m_q`, not on `μ*`. An extreme
+reading pulls `m_q` towards the edge of the box. This part checks whether that is
+something to worry about.
+
+From step 0, row (4):
+
+```text
+m_q − μ*   = (1 − K)(μ̂ − μ*) + K(y − μ*)
+|m_q − μ*| ≤ |μ̂ − μ*| + K·9s_p              every node has |y − μ*| ≤ 9s_p
+```
+
+With the true values `K* = σ²/s_p²` and `v_q* = (1 − K*)σ² = 2σ²/s_p²`:
+
+```text
+K*·9s_p = 9σ²/s_p
+√v_q*   = σ√2/s_p
+n*      = (12σ − 9σ²/s_p)/(σ√2/s_p) = (12s_p − 9σ)/√2
+```
+
+- `n*` is the gap from `m_q` to the nearer box edge at the most extreme reading, in
+  posterior widths.
+- Meaning: the posterior never gets closer to the box edge than `n` of its own widths.
+
+The pinned values from Part B move `n` by less than `1e−27`.
+
+| `σ` | 0.005 | 0.084 | 0.243 | 0.492 | 0.7 |
+| --- | --- | --- | --- | --- | --- |
+| `n` | 12.0 | 11.5 | 10.6 | 9.57 | 8.93 |
+
+`n` falls as `σ` rises. The derivative of `12s_p − 9σ` is `12σ/s_p − 9`, which is
+negative because `σ/s_p < 0.45`. So `σ = 0.7` is the worst case.
+
+Note. Step 1.5's Route B bounds used the crude `|m_q − μ*| ≤ 12σ + K·9s_p`. That is
+still valid. Only the tail work needs the sharp version.
+
+### Part D: the two posterior-side tails
+
+First change units to `τ`. Then `q(x) dx = φ(τ) dτ` and the spacing becomes
+`h_τ = 0.015σ/√v_q = 0.015s_p/√2 ≤ 0.0168`. So the edge term is at most `0.0084·E(n)`.
+Both box edges sit at `|τ| ≥ n`.
+
+**(d) `m_Q`.** The envelope is `φ(τ)`. Both tails are at most `2φ(n)(1/n + 0.0084)`,
+which is `4.4e−19` at `σ = 0.7`.
+
+**The cross sum.** The integrand is `q(x)·g(x)` from step 1.5. On the real line, bound
+`|g|` one piece at a time in terms of `τ`:
+
+```text
+Piece                    Bound on the real line    Reason
+G1, constant             1.38                      step 1.5, B1
+G2, (x − m_q)²/2v_q      τ²/2                      by definition
+G3, (x − μ*)²/2σ²        τ² + 16                   (p + r)² ≤ 2p² + 2r² with p = √v_q·τ,
+                                                   r = m_q − μ*. Then v_q < σ² and
+                                                   |m_q − μ*| ≤ 9σ²/s_p ≤ 4σ
+G4, ½ log R(x)           3.6 + 0.04τ²              0 ≤ ½ log(1 + 0.1x²) ≤ 0.05x², then
+                                                   x² ≤ 2m_q² + 2v_qτ² with |m_q| ≤ 5.97
+                                                   and v_q ≤ 0.4
+G5, (y − x)²/2R(x)       162 + 0.4τ²               R ≥ 1, then (p + r)² ≤ 2p² + 2r².
+                                                   |y − m_q| = (1 − K)|y − μ̂|
+                                                   ≤ (2/s_p²)·9s_p = 18/s_p ≤ 12.73
+```
+
+Why `v_q < σ²`: `v_q = (1 − K)ŝ²`, and `K ≥ 1e−5` dwarfs the `3e−30` by which `ŝ²` can
+exceed `σ²`.
+
+Adding the rows gives `|g| ≤ 183 + 2τ²` at every `σ` and every node. The envelope is
+`E(τ) = φ(τ)(183 + 2τ²)`. Its derivative is `τφ(τ)(4 − 183 − 2τ²)`, negative for
+`τ > 0`. Lemma 2 (L2a and L2c) then gives
+
+```text
+both tails ≤ 2φ(n) · [183/n + 2(n + 1/n) + 0.0084·(183 + 2n²)]
+```
+
+That is `1.5e−16` at `σ = 0.7`, `1.4e−21` at `σ = 0.35` and `2.7e−30` at `σ = 0.005`.
+
+Factor given away. These are worst-node bounds. Only readings near the observation
+box's edge pull `m_q` near the state box's edge, and those readings carry almost no
+weight in line (6). Weighting by `p*(y)` would cut this by many decades, so it can
+comfortably be scrapped.
+
+### Part E: the relative error in `m_J`, for when step 2 takes its log
+
+Step 2 (to come) needs `|ε_J| ≤ ½` at every node, so that `log(1 + ε_J)` stays
+controlled. Part A gave the absolute error. This part gives `p*(y)` a floor.
+
+```text
+p*(y) ≥ ∫_{|x − μ*| ≤ σ} π(x) · N(y; x, R(x)) dx
+      ≥ 0.683 · (2πR_max)^{−½} · e^{−(9s_p + σ)²/2R_min}
+
+R_min = 1 + 0.1(μ* − σ)²        R_max = 1 + 0.1(μ* + σ)²
+```
+
+- 0.683 is the prior mass within one `σ` of `μ*`.
+- `R_min` and `R_max` are the range of `R` on that window. `R` is monotone there
+  because `μ* − σ > 0`.
+- `9s_p + σ` is the largest `|y − x|` with `y` in the observation box and `x` in the
+  window.
+- Meaning: a crude floor.
+
+Then `m_J = (p* + δ_J)/(1 + e₀)` with `|δ_J| ≤ 1.6e−33` from Part A, so
+
+```text
+|ε_J| ≤ (1.6e−33/floor + |e₀|)/(1 − |e₀|)
+```
+
+At `σ = 0.7` the floor is `1.65e−31`, giving `|ε_J| ≤ 0.0094`. For `σ ≤ 0.35`,
+`|ε_J| ≤ 7e−11`.
+
+### Decision 2: carry the joint tail as an absolute error
+
+Carrying the level of rigour I have built into cpomdp, and because the Python code that
+tests this involves agent authoring, the correct decision here is to carry the joint
+tail as an absolute error. The floor is far below the true `p*` at the box edge, so
+`ε_J` is very loose. That does not matter. Line (6) multiplies each node's log error by
+`m_J ≈ p*`, so what reaches `value` is about `p*·ε_J`, which is the absolute error
+`1.6e−33`. The floor only has to keep `ε_J` under ½, which it does, comfortably.
+
+The same bound lets `KL_grid` at the outermost node be off by about 0.01 nats at
+`σ = 0.7`.
+
+### Part F: the state grid totalled
+
+At `σ = 0.7`:
+
+| Sum | Route B (steps 1.3 to 1.5) | Tail (this step) | Total |
+| --- | --- | --- | --- |
+| `m_π` | `< 1e−404` | `3.9e−33` | `3.9e−33` |
+| `Σxπ` | `< 1e−404` | `4.5e−32` | `4.5e−32` |
+| `Σ(x − μ̂)²π` | `< 1e−404` | `1.1e−30` | `1.1e−30` |
+| `Σf_y` (inside `m_J`) | `< 1e−404` | `1.6e−33` | `1.6e−33` |
+| `m_Q` | `< 1e−404` | `4.4e−19` | `4.4e−19` |
+| cross sum | `< 1e−404` | `1.5e−16` | `1.5e−16` |
+
+Meaning: the state-grid error comes from the plug-in posterior's tails at the most
+extreme readings. At worst it is `1.5e−16`, four decades under the measured `1.8e−12`
+and eleven under the bar of `5.96e−5`.
+
+## Step 1.7: readings outside the observation box
+
+The scan's page 30, where this step starts, is dated 27/10/2026.
+
+The engine only averages over readings inside `|y − μ*| ≤ 9s_p` and leaves the rest. So
+two things have to be bounded: how likely those readings are, and their average squared
+distance from `μ*`.
+
+The reason for doing this now is that step 2 (to come) needs both. `KL` keeps growing
+as readings get more extreme, so the missing contribution is `∫_out p*·KL`. Step 2
+bounds `KL` by `a + b(y − μ*)²`, so that integral becomes `a` times the first quantity
+plus `b` times the second.
+
+I want to mark an entry here, made on a train. cpomdp demands a level of rigour because
+of the nature of the work it is trying to achieve, and the `p*` programme is no
+different. In a world where AI is writing more code, and in the `p*` programme's case a
+lot of the SymPy work, these need to be checked by hand. The validated-numerics
+community does these kinds of proofs in papers routinely. I am yet to see an example of
+this in applied ML or neuroscience. That is not to say it does not exist, only that it
+does not seem to be common practice. With the claims the `p*` programme is working
+towards, this justifies the work to myself.
+
+Anyone reviewing this work should take particular care over this part.
+It will be harder than the state tails. The reasons are that `p*` is a mixture of
+Gaussians, and states further from `μ*` have larger noise `R(x)`. So `p*` has a heavier
+tail than any one Gaussian. At `σ = 0.7`, a single Gaussian with spread `s_p` puts
+`2.3e−19` outside the box, but the true figure is `1.1e−11`, about `10⁸` times more.
+
+The idea. Sort the states into thin shells by their distance from `μ*`. Within a shell
+both the state's offset and its noise have caps. A reading lands outside the box only
+if the noise draw covers the remaining gap. Add up the shells, each weighted by its
+prior mass.
+
+### New symbols
+
+```text
+X, Z, Y    true state from the prior, an independent standard normal draw, and the
+           reading Y = X + √R(X)·Z
+W          the reading's distance from the prior mean, |Y − μ*|
+w₀         the observation box's half-width, 9s_p
+P_out      the probability a reading falls outside the box, P(W > w₀)
+M₂         the tail second moment, E[W²·1{W > w₀}]
+1{·}       1 when the condition holds, 0 otherwise
+Δ          shell width in prior widths, 0.25
+ℓ_j        outer edge of shell j, j·Δ. Shell j holds the states with
+           ℓ_{j−1} ≤ |x − μ*|/σ < ℓ_j
+J          number of shells
+π_j        the prior mass of shell j
+R_j        the largest noise variance in shell j
+g_j        the gap the noise has to cover from shell j, in noise widths
+Φ̄(t)       P(Z > t) = ½·erfc(t/√2)
+φ(t)       standard normal density (step 1.6)
+```
+
+### Part A: both quantities as integrals over states
+
+```text
+P_out = ∫ π(x) · P(|x − μ* + √R(x)·Z| > w₀) dx
+M₂    = ∫ π(x) · E[(x − μ* + √R(x)·Z)² · 1{|x − μ* + √R(x)·Z| > w₀}] dx
+```
+
+Given `X = x`, the reading is `x + √R(x)·Z`, with `Z` independent of `X`. Each quantity
+is an integral over the joint density of state and reading, and integrating over the
+reading first is Tonelli's theorem. The swap is allowed because every integrand is
+non-negative.
+
+### Part B: the bound for a single state in shell `j`
+
+Take a state `x` in shell `j`, so `|x − μ*| < ℓ_jσ`. Use only shells with
+`ℓ_jσ < w₀`.
+
+The noise cap:
+
+```text
+R(x) ≤ R_j := 1 + 0.1(μ* + ℓ_jσ)²
+```
+
+The event inclusion. A reading outside the box forces a large noise draw:
+
+```text
+|x − μ* + √R(x)·Z| > w₀
+  ⇒ √R(x)·|Z| > w₀ − |x − μ*|                 triangle inequality
+  ⇒ √R(x)·|Z| > w₀ − ℓ_jσ                     |x − μ*| < ℓ_jσ
+  ⇒ |Z| > (w₀ − ℓ_jσ)/√R_j =: g_j             R(x) ≤ R_j and w₀ − ℓ_jσ > 0
+```
+
+The squared distance on the same event:
+
+```text
+(x − μ* + √R(x)·Z)² ≤ (|x − μ*| + √R(x)·|Z|)² ≤ (ℓ_jσ + √R_j·|Z|)²
+```
+
+The per-state bounds, taking the expectation over `Z`:
+
+```text
+P(|x − μ* + √R(x)·Z| > w₀) ≤ P(|Z| > g_j) = 2Φ̄(g_j) =: p_j
+E[(·)² · 1{·}] ≤ E[(ℓ_jσ + √R_j·|Z|)² · 1{|Z| > g_j}] =: m_j
+m_j = 2[(ℓ_jσ)²·Φ̄(g_j) + 2ℓ_jσ√R_j·φ(g_j) + R_j·(g_jφ(g_j) + Φ̄(g_j))]
+```
+
+The `m_j` line comes from expanding the square and using three Gaussian tail moments:
+
+- `E[1{Z > g}] = Φ̄(g)`
+- `E[Z·1{Z > g}] = φ(g)` (step 1.6, L2b)
+- `E[Z²·1{Z > g}] = gφ(g) + Φ̄(g)` (step 1.6, L2b, the equality part)
+
+Each is doubled for the two signs of `Z`.
+
+A margin note says the indicator is written two ways on the page, and that both mean
+the same.
+
+### Part C: add up the shells
+
+The prior mass of shell `j` is `π_j = 2(Φ̄(ℓ_{j−1}) − Φ̄(ℓ_j))`. With the last shell edge
+`ℓ_J`:
+
+```text
+P_out ≤ Σ_{j=1}^{J} π_j·p_j + 2Φ̄(ℓ_J)
+M₂    ≤ Σ_{j=1}^{J} π_j·m_j + 2[3Φ̄(ℓ_J) + 1.2σ²·(ℓ_Jφ(ℓ_J) + Φ̄(ℓ_J))]
+```
+
+The final term covers states beyond `ℓ_J`.
+
+- For `P_out`, bound the conditional probability by 1, which leaves the prior's own
+  tail.
+- For `M₂`, bound the full conditional second moment,
+  `E[(Y − μ*)² | x] = (x − μ*)² + R(x)`. In prior widths `t`,
+  `R(x) = 1 + 0.1(μ* + σt)² ≤ 1 + 0.2μ*² + 0.2σ²t² = 3 + 0.2σ²t²`. This uses
+  `(p + r)² ≤ 2p² + 2r²` and `0.2μ*² = 2`. So `(x − μ*)² + R(x) ≤ 3 + 1.2σ²t²`, which
+  then integrates with Lemma 2.
+
+Shell choices. `Δ = 0.25`. `ℓ_J` is the largest multiple of `Δ` that is at most 40 and
+keeps `ℓ_Jσ < w₀`. At `σ = 0.7` that is `ℓ_J = 20.25`, with 81 shells. Below `σ = 0.35`
+it is `ℓ_J = 40`, with 160 shells. Any width and any cut-off give a valid bound, so this
+is purely a choice. A smaller `Δ` is tighter.
+
+Factor given away. Each shell is charged its worst state for both the offset and the
+noise.
+
+A single split at `Lσ` (essentially the one-shell case) comes out at 4500 times the
+true value at `σ = 0.7`. Shells of width 0.25 come out at 7 times, so the extra effort
+is worth it.
+
+### Part D: the numbers
+
+"True" means adaptive quadrature in Python. It is not certified in the warrantlib sense
+and serves purely as a sanity check here.
+
+| `σ` | `P_out` bound | `P_out` true | `M₂` bound | `M₂` true |
+| --- | --- | --- | --- | --- |
+| 0.005 | `2.47e−19` | `2.26e−19` | `4.10e−17` | `3.75e−17` |
+| 0.042 | `5.21e−19` | `2.62e−19` | `8.65e−17` | `4.35e−17` |
+| 0.120 | `4.74e−18` | `1.03e−18` | `7.93e−16` | `1.72e−16` |
+| 0.243 | `4.81e−16` | `7.74e−17` | `8.28e−14` | `1.33e−14` |
+| 0.492 | `1.31e−12` | `1.88e−13` | `2.49e−10` | `3.58e−11` |
+| 0.7 | `7.59e−11` | `1.07e−11` | `1.62e−8` | `2.29e−9` |
+
+- The bound holds at all 15 spreads, at 1.1 to 7.1 times the truth.
+- `P_out ≥ 1.1e−11` at `σ = 0.7`, the measured box deficit.
+- At small `σ` the tail is nearly Gaussian. `R(x)` barely varies across the prior, and
+  the bound sits within 10% of the truth.
+
+The true `∫_out p*·KL` at `σ = 0.7` comes to about `2e−12`, which matches the measured
+field of `1.8e−12`. So the measured error at `σ = 0.7` is almost entirely readings
+dropped at the observation box's edge.
+
+The scan's page 36 is dated 30/11/2026.
+
+At `σ = 0.7` the largest shells sit about 4 prior widths out, where the noise variance
+has more than doubled (`R ≈ 4.8` against `R̄ = 2`). Ordinary noise from states a little
+way out matters more than extreme noise from typical states, where typical means the
+states holding most of the prior mass, within about 2 prior widths of `μ*`.
+
+Check:
+
+```text
+Φ̄(4.00) = 3.167e−5        Φ̄(4.25) = 1.069e−5        Φ̄(5.142) = 1.36e−7
+
+π₁₇      = 2(Φ̄(4.00) − Φ̄(4.25))              = 4.20e−5
+R₁₇      = 1 + 0.1(3.1623 + 0.7·4.25)²         = 4.767
+g₁₇      = (14.202 − 2.975)/√4.767             = 5.142
+p₁₇      = 2Φ̄(5.142)                           = 2.72e−7
+π₁₇·p₁₇                                        = 1.14e−11
+```
+
+One shell alone contributes nearly the whole measured deficit, `1.1e−11`.
+
+## Step 1.8: the trapezoid error on the observation grid
+
+The engine averages over 401 reading nodes with the trapezoid rule. The plan here is to
+bound that rule's error on both sums in line (6) of step 0: the total predictive mass
+and the predictive-weighted divergence. The divergence contains `log p*(y)`, which stops
+being smooth wherever `p*` has a complex zero. So the key result is Lemma 3: `p*` has no
+zeros near the box.
+
+### Decision 4: Euler–Maclaurin on the observation axis
+
+Made now, after researching: Euler–Maclaurin on the observation axis, replacing Route B.
+Route B, the strip theorem used on the state axis, would need `p*` to be zero-free along
+the whole real line, and no finite computation can certify that. Euler–Maclaurin only
+needs a bounded rectangle around the box, and it bounds the engine's finite sum
+directly.
+
+### Symbols
+
+```text
+a, b               box edges, μ* ± 9s_p
+h                  reading-grid spacing, 0.045s_p
+T_h(f)             trapezoid sum of f over [a, b]
+y = u + iη         a complex reading
+t                  |μ − μ*|
+r                  disc radius, 0.4
+Ω                  closed rectangle a − r ≤ u ≤ b + r, |η| ≤ r
+K, v               exact plug-in gain and variance: K = σ²/s_p², v = 2σ²/s_p²
+q_y                exact plug-in posterior, mean m_y = μ* + K(y − μ*), variance v
+p(x|u), E_{x|u}    exact posterior for a real reading u, and an average under it
+ψ(x)               the reading's pull on state x, (u − x)/R(x)
+ψ̄(u), V(u)         mean and variance of ψ under p(x|u)
+B_k, B_k(t)        Bernoulli numbers and polynomials
+L(y)               the analytic logarithm of p* on Ω
+```
+
+### Part A: the two integrands
+
+This names the exact functions that line (6) of step 0 sums, in exact form.
+
+```text
+f_D(y) = p*(y)                     denominator of line (6)
+f_N(y) = p*(y) · KL(y)             numerator of line (6)
+KL(y)  = P(y) + log p*(y)
+P(y)   = E_τ[G(τ, y)],             τ standard normal,  x = m_y + √v·τ
+G      = ½ log(πs_p²) − τ²/2 + (x − μ*)²/2σ² + ½ log R(x) + (y − x)²/2R(x)
+```
+
+- The engine sums the grid versions of these. The difference is step 2.
+- Measuring `x` in posterior widths turns `q_y(x) dx` into `φ(τ) dτ`, which gives the
+  split.
+- At complex `y` this formula defines `P`. It is analytic wherever `Re R(x) > 0`, which
+  a later step covers.
+
+### Part B: the error formula
+
+State the trapezoid error exactly and turn derivatives into sizes.
+
+Euler–Maclaurin (DLMF 2.10.1, spacing `h`, any `m ≥ 1`):
+
+```text
+T_h(f) − ∫_a^b f = Σ_{s=1}^{m−1} B_{2s} h^{2s}/(2s)! · (f^{(2s−1)}(b) − f^{(2s−1)}(a)) + R_m
+|R_m| ≤ (b − a) · h^{2m} · |B_{2m}|/(2m)! · max|f^{(2m)}|
+```
+
+- In English: the error is a set of end-point corrections plus a remainder.
+- On each unit interval, `B_{2m} − B_{2m}(t)` keeps one sign and integrates to
+  `B_{2m}`. This is the remainder bound.
+
+Cauchy's estimate. If `f` is analytic on a closed disc of radius `r` and `|f| ≤ M` on
+its circle, then
+
+```text
+|f^{(k)}(u)| ≤ k! · M/r^k
+```
+
+A side note on why Cauchy's, dated 16 December 2026. Euler–Maclaurin needs derivatives
+of `f` up to the 38th, and I am not doing that by hand for `p* log p*`. The notes add
+that an AI could perhaps do it in a review. Cauchy's estimate bounds any derivative at a
+point using only the size of `f` on a small circle around that point. So two things are needed: `f` analytic on every circle used, and a
+bound on `|f|` there.
+
+Justification. Cauchy's integral formula gives
+
+```text
+f^{(k)}(u) = k!/(2πi) ∮ f(z)/(z − u)^{k+1} dz
+```
+
+around the circle `|z − u| = r`. On that circle `|f| ≤ M` and `|z − u| = r`, and the
+circle is `2πr` long. So
+
+```text
+f^{(k)}(u) ≤ k! · M/r^k
+```
+
+- Which circles. The end-point terms need derivatives at `a` and `b` only. They use the
+  end discs, which gives `M_edge`. Any remainder needs a derivative at every `u` in
+  `[a, b]`. It uses every disc along the box. All discs sit inside `Ω`, so `M_Ω` covers
+  them.
+- `f` is analytic on `Ω`. `p*` is entire (analytic on the whole complex plane) because
+  it is an average of Gaussians in `y`. `log p*` only fails where `p* = 0`, and Lemma 3
+  rules that out on `Ω`. `P(y)` only fails where `Re R(x) ≤ 0`. It will be shown that
+  `Re R ≥ A_η > 0` on `Ω`.
+
+Back to the main work. Every disc of radius `r` centred in `[a, b]` lies inside `Ω`, so
+
+```text
+ε ≤ 2r · M_edge · Σ_{s=1}^{m−1} (|B_{2s}|/2s) · (h/r)^{2s}
+    + (b − a) · |B_{2m}| · (h/r)^{2m} · M_Ω
+```
+
+- `M_Ω` is the largest `|f|` on `Ω`. `M_edge` is the largest `|f|` on the two discs
+  centred at `a` and `b`.
+- `h/r` lies between 0.159 and 0.178, so each order gains `(h/r)² ≤ 0.032`.
+- Lemma 3's constant `1 − 5r² − (e^{r²/2} − 1)` must stay positive, which needs
+  `r < 0.4255`.
+- Cauchy's estimate needs analyticity on a neighbourhood of `Ω`. `p*` has no zeros on
+  the compact set `Ω` and its zero set is closed, so a slightly larger open rectangle is
+  also zero-free.
+
+### Part C: `p*` off the real axis
+
+Write `p*` at a complex reading as a posterior average.
+
+```text
+p*(u + iη)/p*(u) = E_{x|u}[e^{η²/2R(x)} · e^{−iηψ(x)}]
+```
+
+- This comes from expanding `(u + iη − x)²` inside `N`.
+- `|p*(u + iη)| ≤ e^{η²/2} · p*(u)`, since `R ≥ 1`.
+- `ψ̄(u) = −(log p*)′(u)`.
+- If `ψ` is spread widely (large `V`), the phases can cancel and `p*` can vanish. If
+  `V` is small, they line up.
+
+### Part D: Lemma 3, `p*` has no zeros near the box
+
+It proves that `p*` stays away from zero on `Ω`. This is a computer-assisted proof by
+exhaustion: certified values at finitely many points, with hand bounds covering the
+gaps between them. The scan leaves a gap here for where the code is, to be filled in
+once it is written.
+
+Statement. At each of the 15 spreads, for `|u − μ*| ≤ 9s_p + 0.4` and `|η| ≤ 0.4`:
+
+```text
+|p*(u + iη)| ≥ 0.1167 · p*(u) > 0
+```
+
+**D1.** Write the ratio as `e^{−iηψ̄} · ρ̃`, with
+
+```text
+ρ̃ = E_{x|u}[e^{η²/2R} · e^{−iη(ψ − ψ̄)}]
+```
+
+Then `|p*(u + iη)| = |ρ̃| · p*(u)`.
+
+**D2.**
+
+```text
+Re ρ̃ ≥ E[cos(η(ψ − ψ̄))] − (e^{η²/2} − 1)
+     ≥ 1 − η²V/2 − (e^{η²/2} − 1)
+```
+
+- Write `e^{η²/2R} = 1 + δ` with `0 ≤ δ ≤ e^{η²/2} − 1`.
+- `cos t ≥ 1 − t²/2`.
+
+**D3.** If `V ≤ 10`: `Re ρ̃ ≥ 1 − 0.8 − (e^{0.08} − 1) = 0.1167`.
+
+**D4.** `V ≤ 8.13` on the whole range.
+
+1. Certified grid values. Ball arithmetic (Arb) evaluates `V` at points 0.04 apart,
+   with one extra point past each end. That is 10,047 points across 15 spreads, and the
+   largest upper end is 0.309.
+2. How fast `V` can change.
+
+   ```text
+   V′ = 2Cov(ψ, 1/R) − E[(ψ − ψ̄)³]
+   |V′| ≤ √V + 2SV,        S = |u| + 1/(2√κ) = |u| + 1.5812
+   ```
+
+   - The first line uses `d/du E[h] = E[∂_u h] − Cov(h, ψ)`.
+   - `Var(1/R) ≤ ¼` (Popoviciu's inequality), and `|ψ − ψ̄| < 2 max|ψ|`.
+3. Filling the gaps. On the range `|u| ≤ 17.79`, so `S ≤ 19.38`, and `|V′| ≤ 391` while
+   `V ≤ 10`. Take the first point where `V` would reach 10. Before it,
+   `V ≤ 0.309 + 391 × 0.02 = 8.13`, which is a contradiction.
+
+**D5. The analytic log.**
+
+```text
+L(u + iη) = log p*(u) − iηψ̄(u) + Log ρ̃(u, η)
+|L| ≤ |log p*(u)| + |η|·S + 2.15 + π/2
+```
+
+- Both sides are continuous logs of `p*(u + iη)` and agree at `η = 0`, so they agree on
+  the whole segment.
+- `|log|ρ̃|| ≤ log(1/0.1167) ≤ 2.15`.
+- `Re ρ̃ > 0` gives `|arg ρ̃| < π/2`.
+
+The scan stops here, at its page 43.
 
 ## AMENDMENT 2026-10-11: the strip cap is `√10/2` exactly
 

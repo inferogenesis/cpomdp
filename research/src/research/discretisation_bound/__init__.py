@@ -2,7 +2,7 @@
 
 The derivation bounds how far the reference engine's plug-in gap on the declared lattice
 can sit from the exact one. It was worked on paper first. The scan is
-`research/discretisation_bound_hand_derivation_part1.pdf`, and the markdown file types
+`research/discretisation_bound_hand_derivation.pdf`, and the markdown file types
 it up. This package checks what the derivation claims: its identities in SymPy, its
 inequalities as identities with a manifestly non-negative remainder where it can, and
 its constants as exact numbers. Where a bound is a claim about every point of a strip,
