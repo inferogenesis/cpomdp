@@ -356,13 +356,21 @@ def line_integral_ratio(spread: float, height: float, observation: float) -> flo
 
     Returns:
         The ratio. At most one if H2's bound holds on this line.
+
+    Raises:
+        ValueError: if the line is not strictly inside the strip. H2 is claimed for
+            `|v| < a` only, so a ratio outside it would mean nothing.
     """
     exact_spread = sympy.nsimplify(spread)
     width = float(cell.strip_half_width(exact_spread))
+    if not abs(height) < width:
+        raise ValueError(
+            f"v is {height}, and the line has to be strictly inside the strip,"
+            f" |v| < {width}"
+        )
     scale = float(envelope(cell.strip_half_width(exact_spread))) * math.exp(
         height**2 / (2 * spread**2)
     )
-    assert abs(height) < width, (height, width)
 
     def integrand(u: float) -> float:
         state = u + 1j * height

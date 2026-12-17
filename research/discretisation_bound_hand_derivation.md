@@ -1479,3 +1479,82 @@ lattice sum at every spread. `m_π − 1` is `−3.56262e−33`, the second-mome
 over `σ²` is `−5.20056e−31`, and `ŝ²/σ² − 1` is `−5.16493e−31`. The first-moment sum's
 error at `σ = 0.7` is `−1.1266e−32`. The lattice is symmetric about `μ*`, and
 `|μ̂ − μ*|` is under `1e−50` on it.
+
+## RESULT 2026-12-16: step 1.5 checked
+
+`research/src/research/discretisation_bound/cross_sum.py`, run with
+
+```text
+uv run --no-sync python -m research.discretisation_bound.cross_sum
+```
+
+and asserted from `tests/test_discretisation_bound_cross_sum.py`. The module asserts
+every claim it prints. Nothing reports a warrant.
+
+**Every identity in the step holds in SymPy.** That covers the split of the divergence
+sum, `G1` to `G5`, and `F3`. `F1` and `F2` are Part 1's, and the module asserts them
+again. Two inequalities are checked as identities with a remainder that is non-negative
+by inspection: `K ≤ 2σ²/(1 + 2σ²)` and `1/v_q ≤ (2 + σ²)/σ²`, given `ŝ²` and `R̂` in
+their ranges.
+
+**Step 1.5's table reproduces at `a = 1.58`**, which is the strip the page computes
+with. Both error lines hold. Here it is beside the same table at the declared cap
+`√10/2` of the amendment of 2026-10-11:
+
+| | `σ = 0.158`, `a = 1.58` | `σ = 0.7`, `a = 1.58` | `σ = σ_c`, `a = √10/2` | `σ = 0.7`, `a = √10/2` |
+| --- | --- | --- | --- | --- |
+| B1 | 1.2717 | 1.3751 | 1.2717 | 1.3751 |
+| B2 | 101.7482 | 6.8429 | 101.75 | 6.8520 |
+| B3 | 176.684 | 246.464 | 176.724 | 246.468 |
+| B4 | 2.6622 | 18.385 | 2.6639 | 18.385 |
+| B5 | 145.749 | 342.713 | 145.85 | 342.880 |
+| B | 428.115 | 615.78 | 428.26 | 615.96 |
+| growth | 101.2482 | 6.3429 | 101.25 | 6.3520 |
+| `2πa/h_x` | 4188.79 | 945.47 | 4188.79 | 946.15 |
+| ln error | −4080.789 | −932.011 | −4080.787 | −932.683 |
+
+So Route B's error on the cross sum is below `e^{−932}`, about `10^{−404.8}`, at the
+worst spread under either cap. The page's `e^{−932}` holds by 0.011 nats at `a = 1.58`.
+
+**What `B1` to `B5` lean on holds on the engine.** Step 1.5 bounds the engine's `μ̂`,
+`ŝ²`, `R̂`, `K`, `v_q` and `m_q` eight ways before it uses them. `R̂ ≥ 1` holds by the
+form of `R`. The other seven hold on the engine's own grid moments at all 401
+observation nodes and all fifteen spreads. Along lines in the strip, the largest
+`∫q|G_k|` over `B_k` is 0.75, 0.54, 0.40, 0.27 and 0.50 for `k = 1` to 5, and the
+largest `∫|f|` over `e^{a²/σ² + a²/2}·B` is 0.006.
+
+**`σ = 0.7` is the worst spread for the cross sum.** The log-error is nondecreasing in
+`σ` on a grid of 4001 points either side of the crossover, and over the fifteen declared
+spreads. That is corroborated on the grid. Part 1 proved the same for its sums from a
+bound on the slope, and this does not.
+
+**Against a measured error.** At steps of `σ`, `1.25σ` and `1.5σ` at `σ = 0.7`, where
+the trapezoid error on `q·g` is large enough to measure, Route B's bound sits above it.
+
+None of this is `δ_ref`. It bounds the trapezoid error of one more sum on the infinite
+lattice. The tails of all six state sums are step 1.6's.
+
+## CLARIFICATION 2026-12-16: what the run corrects in step 1.5
+
+1. **The strip is `1.58` again.** Part 2 computes with `a = min(10σ, 1.58)`, and the
+   amendment of 2026-10-11 took `√10/2`. Either is admissible, and the table above
+   gives both. Under `√10/2`, `A₀` is `3/4` exactly. At `σ = 0.7` B2 becomes 6.852 and
+   the growth 6.352.
+2. **Step 4's first display drops B3.** Page 17 writes `(B1 + B2 + B4 + B5)`. B3 is
+   defined below it and step 5's `B` has all five, as the table does.
+3. **"The table in step 3" is not in the scan.** Step 3 on the page is the three facts.
+   What B1 to B5 use is `|μ̂ − μ*| ≤ 12σ`, `σ²/2 ≤ ŝ² ≤ 2σ²`, `R̂ ≥ 1`,
+   `K ≤ 2σ²/(1 + 2σ²)`, `v_q ≤ 2σ²`, `1/v_q ≤ (2 + σ²)/σ²`, `|y − m_q| ≤ 9s_p + 12σ`
+   and `|m_q − μ*| ≤ 12σ + K·9s_p`. `cross_sum` states and checks them.
+4. **Nine figures in step 5's table round the unsafe way.** A bound has to round up and
+   a decay rate down. For `σ ≤ 0.158`: B1 1.27 is 1.2717, B4 2.66 is 2.6622, B5 145.7
+   is 145.749, B 428 is 428.11 and `2πa/h_x` 4189 is 4188.79. For `σ = 0.7`: B2 6.84 is
+   6.8429, B5 342.7 is 342.713, the growth 6.34 is 6.3429 and `2πa/h_x` 945.5 is
+   945.47. Neither error line moves.
+5. **"`B` stays between 309 and 428."** From the smallest spread to 0.158, `B` grows
+   from 309.40 to 428.11. The top is over 428 by 0.11. Only the upper end is used.
+6. **"Increases with `σ` once `σ > 0.005`."** `−662/σ + 2.5/σ²` turns upward at
+   `σ = 0.0075`. That form only applies above 0.158, so nothing changes.
+7. **"`t` is always small."** In B4, `t = 0.1(u² + a²)` is about 1.25 where `q` has its
+   mass. The step is cheap for another reason: B4 is 18.4 of a total of 616, and most
+   of it comes from the crude `12σ` offset.
