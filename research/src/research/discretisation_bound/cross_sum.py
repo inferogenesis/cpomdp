@@ -446,19 +446,22 @@ def _engine_moments(spread: float) -> tuple[float, float]:
 
 
 def engine_row_slacks(spread: float) -> dict[str, float]:
-    """The eight inequalities `B1` to `B5` lean on, as slacks on the engine's values.
+    """What `B1` to `B5` lean on, as eight slacks on the engine's values.
+
+    Step 1.5 uses eight inequalities. `R̂ ≥ 1` has no row, because
+    `R(x) = 1 + 0.1x²` cannot break it. The other seven make eight rows, since
+    `σ²/2 ≤ ŝ² ≤ 2σ²` has two sides.
 
     `μ̂` and `ŝ²` are the engine's grid moments. `K`, `v_q` and `m_q` follow step 4 of
-    the prelims, at all 401 observation nodes. Each slack is the bound minus the
-    quantity, relative to the bound, at the node where it is smallest.
+    the prelims, at every declared observation node. Each slack is the bound minus
+    the quantity, relative to the bound, at the node where it is smallest.
 
     Args:
         spread: the prior spread `σ`, one of the declared spreads.
 
     Returns:
-        The smallest relative slack of each row by name, with the two sides of
-        `σ²/2 ≤ ŝ² ≤ 2σ²` apart. None is negative if the row holds. The eighth
-        inequality, `R̂ ≥ 1`, is left out because `R(x) = 1 + 0.1x²` cannot break it.
+        The smallest relative slack of each row, by name. None is negative if the
+        row holds.
     """
     estimate, variance = _engine_moments(spread)  # μ̂, ŝ²
     frozen_noise = float(predictive.noise(np.asarray(estimate)))  # R̂
@@ -696,7 +699,11 @@ def main() -> None:
     for name, slack in worst.items():
         print(f"  {name:<18} smallest relative slack {slack:.3g}")
         assert slack >= 0.0, (name, slack)
-    print("  all hold on the engine's moments, 401 nodes, fifteen spreads")
+    print(
+        "  all hold on the engine's moments,"
+        f" {threshold.DECLARED.observation_nodes} nodes,"
+        f" {len(threshold.SPREADS)} spreads"
+    )
 
     print("\n=== Step 4: each B_k against its line integral ===")
     worst_ratio = dict.fromkeys((*PIECES, "strip"), 0.0)
@@ -786,7 +793,7 @@ def main() -> None:
     assert -932.69 < declared["largest"]["log_error"] < -932.68
     assert -4080.79 < declared["below"]["log_error"] < -4080.78
 
-    print("\n=== Why two columns cover fifteen spreads ===")
+    print(f"\n=== Why two columns cover {len(cell.SPREADS)} spreads ===")
     crossover = float(AS_WRITTEN_CROSSOVER)
     smallest = float(cell.SPREADS[0])
     totals, below_errors = covering_scan(AS_WRITTEN_CAP, smallest, crossover, 4001)
@@ -799,8 +806,8 @@ def main() -> None:
     declared_totals = [column["total"] for column in on_declared]
     print(
         f"  B where a = 10 sigma: {min(declared_totals):.2f} to"
-        f" {max(declared_totals):.2f} on the ten declared spreads,"
-        f" {totals.min():.2f} to {totals.max():.2f} on [0.005, 0.158]"
+        f" {max(declared_totals):.2f} on the {len(on_declared)} declared spreads there,"
+        f" {totals.min():.2f} to {totals.max():.2f} on [{smallest:g}, {crossover:g}]"
     )
     assert len(on_declared) == 10
     assert 309.0 <= min(declared_totals) <= max(declared_totals) <= 428.0
