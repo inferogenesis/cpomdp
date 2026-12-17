@@ -109,9 +109,11 @@ class TestEachPieceBound:
         argument = cell.CURVATURE * (cell.RIDGE_MEAN**2 + cross_sum.AS_WRITTEN_CAP**2)
         assert f"{float(argument):.2f}" == "1.25"
 
-    def test_a_height_outside_the_strip_is_refused(self):
-        with pytest.raises(AssertionError):
-            cross_sum.piece_integral_ratios(0.7, threshold.RIDGE_MEAN, 1.0)
+    @pytest.mark.parametrize("height_fraction", [1.0, -1.0, 1.5, float("nan")])
+    def test_a_height_outside_the_strip_is_refused(self, height_fraction):
+        # A ValueError and not an assert, so the refusal survives `python -O`.
+        with pytest.raises(ValueError, match="inside the strip"):
+            cross_sum.piece_integral_ratios(0.7, threshold.RIDGE_MEAN, height_fraction)
 
 
 class TestTheRouteBConstant:
@@ -170,6 +172,11 @@ class TestTheTable:
     def test_at_the_declared_cap(self):
         below = cross_sum.table_column(cell.CROSSOVER_SPREAD, cell.STRIP_CAP)
         largest = cross_sum.table_column(cell.LARGEST_SPREAD, cell.STRIP_CAP)
+        assert f"{below['constant']:.4f}" == "1.2717"
+        assert f"{below['posterior']:.2f}" == "101.75"
+        assert f"{below['growth']:.2f}" == "101.25"
+        assert f"{below['rate']:.2f}" == "4188.79"
+        assert f"{largest['constant']:.4f}" == "1.3751"
         assert f"{below['prior']:.3f}" == "176.724"
         assert f"{below['log_noise']:.4f}" == "2.6639"
         assert f"{below['likelihood']:.2f}" == "145.85"
@@ -210,6 +217,13 @@ class TestTheTable:
     def test_the_crossover_as_written_is_not_a_declared_spread(self):
         assert sympy.Rational(158, 1000) == cross_sum.AS_WRITTEN_CROSSOVER
         assert cross_sum.AS_WRITTEN_CROSSOVER not in cell.SPREADS
+
+    def test_the_error_in_decades_under_either_cap(self):
+        # "below e^-932, about 10^-404.8, at the worst spread under either cap".
+        assert f"{-932 / math.log(10):.1f}" == "-404.8"
+        for cap in (cross_sum.AS_WRITTEN_CAP, cell.STRIP_CAP):
+            column = cross_sum.table_column(cell.LARGEST_SPREAD, cap)
+            assert column["log_error"] < -932
 
     def test_the_growth_exponent_is_the_two_terms_the_page_writes(self):
         spread, strip = sympy.symbols("sigma a", positive=True)

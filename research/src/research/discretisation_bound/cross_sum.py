@@ -508,8 +508,16 @@ def piece_integral_ratios(
         The five ratios by piece name, and under `"strip"` the ratio
         `∫|f(u + iv)| du / (e^{a²/σ² + a²/2}·B)`. Each is at most one if its bound
         holds on this line.
+
+    Raises:
+        ValueError: if the line is not strictly inside the strip. The bounds are
+            claimed for `|v| < a` only, so a ratio outside it would mean nothing.
     """
-    assert abs(height_fraction) < 1.0, height_fraction
+    if not abs(height_fraction) < 1.0:
+        raise ValueError(
+            f"v/a is {height_fraction}, and the line has to be strictly inside the"
+            " strip"
+        )
     exact_spread = sympy.nsimplify(spread)
     width = float(strip_as_written(exact_spread))
     height = height_fraction * width

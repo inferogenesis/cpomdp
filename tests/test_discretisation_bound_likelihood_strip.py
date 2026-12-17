@@ -123,6 +123,16 @@ class TestPageSevenAsWritten:
 
 
 class TestNumerically:
+    @pytest.mark.parametrize("fraction", [1.0, -1.0, 1.5, float("nan")])
+    def test_a_height_outside_the_strip_is_refused(self, fraction):
+        # A ValueError and not an assert, so the refusal survives `python -O`.
+        spread = threshold.SPREADS[-1]
+        width = float(cell.strip_half_width(cell.LARGEST_SPREAD))
+        with pytest.raises(ValueError, match="inside the strip"):
+            likelihood_strip.line_integral_ratio(
+                spread, fraction * width, threshold.RIDGE_MEAN
+            )
+
     @pytest.mark.parametrize("spread", threshold.SPREADS)
     def test_the_line_integral_stays_under_its_bound(self, spread):
         a = float(cell.strip_half_width(sympy.nsimplify(spread)))
