@@ -28,10 +28,14 @@ class TestTheRegroupingAndTheLemmas:
     def test_the_box_sum_regroups(self):
         assert prior_tails.regrouping_residual() == 0
 
+    @pytest.mark.parametrize("spread_index", [0, 7, len(cell.SPREADS) - 1])
     @pytest.mark.parametrize("name", prior_tails.ENVELOPES)
-    def test_a_decreasing_envelope_node_sum_lies_below_its_integral(self, name):
+    def test_a_decreasing_envelope_node_sum_lies_below_its_integral(
+        self, name, spread_index
+    ):
+        # Two of the envelopes depend on the spread. The module runs all fifteen.
         margin = prior_tails.lemma_one_margin(
-            prior_tails.precise_envelope(name, cell.LARGEST_SPREAD),
+            prior_tails.precise_envelope(name, cell.SPREADS[spread_index]),
             lattice_sums.to_precise(prior_tails.EDGE),
             lattice_sums.to_precise(cell.STATE_STEP),
         )

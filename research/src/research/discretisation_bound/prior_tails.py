@@ -28,6 +28,7 @@ here.
 """
 
 import collections.abc
+import itertools
 import math
 
 import mpmath
@@ -496,14 +497,16 @@ def edge_distance_residuals() -> dict[str, sympy.Expr]:
 def edge_distance_move(spread: sympy.Expr) -> mpmath.mpf:
     """Part C: the most Part B's pins can move the edge distance off `n*`.
 
-    The grid's `K` and `v_q` are rebuilt at both ends of their pinned ranges, with
-    `|μ̂ − μ*|` at its cap, and the edge distance recomputed.
+    `ŝ²` and `R̂` are put at each of the four corners of their pinned ranges, with
+    `|μ̂ − μ*|` at its cap, and `K`, `v_q` and the edge distance rebuilt there. The
+    ranges are about `1e−30` wide, relatively, and the edge distance is linear in
+    them to that order, so a corner holds the largest move.
 
     Args:
         spread: the prior spread `σ`.
 
     Returns:
-        The largest `|n − n*|` over the two ends.
+        The largest `|n − n*|` over the four corners.
     """
     pins = {
         name: lattice_sums.to_precise(value)
@@ -513,9 +516,9 @@ def edge_distance_move(spread: sympy.Expr) -> mpmath.mpf:
     reach = lattice_sums.observation_reach(spread_value)  # 9s_p
     distance = lattice_sums.to_precise(edge_distance(spread))  # n*
     moves = []
-    for sign in (1, -1):
-        variance = spread_value**2 * (1 + sign * pins["variance"])  # ŝ²
-        noise = lattice_sums.PLUG_IN_NOISE - sign * pins["noise"]  # R̂
+    for variance_sign, noise_sign in itertools.product((1, -1), repeat=2):
+        variance = spread_value**2 * (1 + variance_sign * pins["variance"])  # ŝ²
+        noise = lattice_sums.PLUG_IN_NOISE + noise_sign * pins["noise"]  # R̂
         gain = variance / (variance + noise)
         plug_in_variance = (1 - gain) * variance
         moved = (
@@ -575,13 +578,20 @@ def main() -> None:
     assert regrouping_residual() == 0
     print("  box sum = full lattice sum - nodes past the box - half the two ends")
     for name in ENVELOPES:
-        margin = lemma_one_margin(
-            precise_envelope(name, largest),
-            lattice_sums.to_precise(EDGE),
-            lattice_sums.to_precise(cell.STATE_STEP),
+        # Two of the envelopes depend on the spread, so each is taken at all of them.
+        margins = [
+            lemma_one_margin(
+                precise_envelope(name, value),
+                lattice_sums.to_precise(EDGE),
+                lattice_sums.to_precise(cell.STATE_STEP),
+            )
+            for value in cell.SPREADS
+        ]
+        print(
+            f"  Lemma 1, {name:<14} integral - node sum = {MP.nstr(margins[-1], 4)}"
+            f" at sigma = {float(largest):g}, positive at all {len(margins)} spreads"
         )
-        print(f"  Lemma 1, {name:<14} integral - node sum = {MP.nstr(margin, 4)}")
-        assert margin > 0, (name, margin)
+        assert min(margins) > 0, (name, margins)
     first, second = tail_moment_residuals()
     assert first == 0
     assert second == 0

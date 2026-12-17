@@ -1579,7 +1579,7 @@ that is non-negative by inspection:
 - `L2a`, because `φ(n)/n − Φ̄(n)` has slope `−φ(n)/n²` and tends to zero.
 
 Each envelope's slope is negative from the box edge outward, and Lemma 1 holds on all
-three at sixty digits.
+three at sixty digits, at every spread.
 
 **Every bound of parts A and B sits above the sixty-digit error it bounds**, at all
 fifteen spreads. At `σ = 0.7`:
