@@ -1558,3 +1558,57 @@ lattice. The tails of all six state sums are step 1.6's.
 7. **"`t` is always small."** In B4, `t = 0.1(u² + a²)` is about 1.25 where `q` has its
    mass. The step is cheap for another reason: B4 is 18.4 of a total of 616, and most
    of it comes from the crude `12σ` offset.
+
+## RESULT 2026-12-16: step 1.6 checked, parts A to C
+
+`research/src/research/discretisation_bound/prior_tails.py`, run with
+
+```text
+uv run --no-sync python -m research.discretisation_bound.prior_tails
+```
+
+and asserted from `tests/test_discretisation_bound_prior_tails.py`. The module asserts
+every claim it prints. Nothing reports a warrant.
+
+**Every identity in these parts holds in SymPy.** That covers the regrouping, `L2b`
+and `L2c`, the three prior-side envelope slopes, the four rearrangements of Part B and
+the closed forms of Part C. Two inequalities are checked as identities with a remainder
+that is non-negative by inspection:
+
+- Row (c)'s envelope, through `4t² − (t + 12)² = (t − 12)(3t + 12)`.
+- `L2a`, because `φ(n)/n − Φ̄(n)` has slope `−φ(n)/n²` and tends to zero.
+
+Each envelope's slope is negative from the box edge outward, and Lemma 1 holds on all
+three at sixty digits.
+
+**Every bound of parts A and B sits above the sixty-digit error it bounds**, at all
+fifteen spreads. At `σ = 0.7`:
+
+| Sum | Lattice error | Bound |
+| --- | --- | --- |
+| `m_π` | `−3.56262e−33` | `3.89926e−33` |
+| `Σxπ` | `−1.1266e−32` | `4.50844e−32` |
+| `Σ(x − μ̂)²π`, over `σ²` | `−5.20056e−31` | `2.26029e−30` |
+
+The tightest is `m_π`'s, which the bound clears by 8.6% at every spread. Part A's
+fourth bound, on `Σf_y`, is `1.55558e−33`. The next entry compares it with the lattice,
+since that sum depends on the reading.
+
+The lattice is symmetric about `μ*`, so it puts no error into `μ̂` or `R̂`. Their pins
+are valid, and nothing on the lattice comes near them. Only the engine's roundoff moves
+`μ̂`, and that is the roundoff disclosure's subject and not this step's.
+
+**(d)'s hypothesis is discharged.** The RESULT of 2026-10-11 left `ŝ² ≥ σ²/2`
+corroborated. Part B gives `|ŝ²/σ² − 1| ≤ 2.265e−30` at every spread, from tails that
+do not use (d). The lattice has `ŝ²/σ² − 1 = −5.165e−31`.
+
+**Part C.** `n*` falls as `σ` rises, from 11.968 at the smallest spread to 8.934 at
+`σ = 0.7`. Part B's pins move the edge distance by less than `1e−27`.
+
+## CLARIFICATION 2026-12-16: what the run corrects in step 1.6, parts A to C
+
+1. **Rows (b) and (c) of Part A round down.** `4.5e−32` is `4.50844e−32` and
+   `1.1e−30` is `1.10754e−30`. The safe figures are `4.6e−32` and `1.2e−30`. Part F
+   repeats the page's figures.
+2. **Part C's table rounds `n` up twice.** 12.0 is 11.968 and 11.5 is 11.485. `n` is
+   used as a lower bound, so the safe figures are 11.96 and 11.48.
