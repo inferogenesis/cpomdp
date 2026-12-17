@@ -20,6 +20,7 @@ to compare the rebuild with the engine at three spreads.
 """
 
 import dataclasses
+import math
 
 import mpmath
 import sympy
@@ -76,13 +77,15 @@ def to_precise(value: sympy.Expr | int | str) -> mpmath.mpf:
         The same number in `MP`.
 
     Raises:
-        TypeError: if the value is a float or holds one. A float carries sixteen
-            digits, so the result would not be the number it looks like.
+        TypeError: if the value is not a real number, or is a float or holds one. A
+            float carries sixteen digits, so the result would not be the number it
+            looks like.
     """
     exact = sympy.Rational(value) if isinstance(value, str) else sympy.sympify(value)
-    if exact.has(sympy.Float):
+    if not exact.is_number or exact.is_real is False or exact.has(sympy.Float):
         raise TypeError(
-            f"{value!r} is not exact. Pass a rational or a decimal string, not a float."
+            f"{value!r} is not an exact real number. Pass a rational, an exact SymPy"
+            " number or a decimal string."
         )
     return MP.mpf(str(sympy.N(exact, DIGITS + 20)))
 
@@ -475,7 +478,9 @@ def engine_departure(spread_index: int, readings: int = 5) -> dict[str, float]:
         it is itself as small as `1e−9` nats at the smallest spread.
 
     Raises:
-        ValueError: if `readings` is under two, which cannot span the box.
+        ValueError: if `readings` is under two, which cannot span the box, or if the
+            engine returns a value that is not finite. The engine marks a reading its
+            rule declined with NaN, and there is nothing to compare there.
     """
     if readings < 2:
         raise ValueError(f"readings must be at least two, got {readings}")
@@ -503,6 +508,16 @@ def engine_departure(spread_index: int, readings: int = 5) -> dict[str, float]:
         prior, likelihood, PLUG_IN_RUNG.build(likelihood), observations
     )
     mean, covariance = prior.normalise().moments
+    engine_values = [
+        float(mean[0]),
+        float(covariance[0, 0]),
+        *(float(value) for value in gap.divergences),
+    ]
+    if not all(math.isfinite(value) for value in engine_values):
+        raise ValueError(
+            f"the engine returned a value that is not finite at spread {spread_index},"
+            " so there is nothing to compare"
+        )
 
     sums = rebuild_prior_sums(precise_spread(spread_index))
     precise_reach = observation_reach(sums.spread)

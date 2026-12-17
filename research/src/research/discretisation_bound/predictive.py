@@ -89,7 +89,9 @@ def plug_in_moments(
 ) -> tuple[complex | np.ndarray, float]:
     """The exact plug-in Gaussian's mean and variance, from `(μ*, σ², R̄)`.
 
-    The engine's differ from these by parts in `1e30`, which step 1.6 pins.
+    The declared lattice has its own `ŝ²` and `K`, from sums and not integrals. Step
+    1.6's Part B pins each to within `1e−29` of the exact one, relatively, so its
+    plug-in Gaussian is this one to that order. The float engine adds its roundoff.
 
     Args:
         spread: the prior spread `σ`.

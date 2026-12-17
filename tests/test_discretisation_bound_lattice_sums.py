@@ -11,6 +11,7 @@ import math
 import pkgutil
 import subprocess
 import sys
+import types
 
 import mpmath
 import numpy as np
@@ -70,9 +71,25 @@ class TestTheSixtyDigitLattice:
         with pytest.raises(TypeError, match="exact"):
             lattice_sums.to_precise(inexact)
 
+    def test_a_symbol_is_refused_because_it_is_not_a_number(self):
+        with pytest.raises(TypeError, match="exact"):
+            lattice_sums.to_precise(sympy.Symbol("x"))
+
     def test_the_engine_comparison_needs_two_readings(self):
         with pytest.raises(ValueError, match="at least two"):
             lattice_sums.engine_departure(0, readings=1)
+
+    def test_a_reading_the_engine_voids_is_not_counted_as_agreement(self, monkeypatch):
+        # The engine marks a voided node's divergence NaN, and `max` drops a NaN. A
+        # comparison that returned zero there would pass with nothing compared.
+        readings = 5
+        voided = types.SimpleNamespace(divergences=np.full(readings, np.nan))
+        monkeypatch.setattr(
+            "cpomdp._lab.reference.gap.averaged_inference_gap",
+            lambda *arguments, **keywords: voided,
+        )
+        with pytest.raises(ValueError, match="not finite"):
+            lattice_sums.engine_departure(LARGEST, readings=readings)
 
     def test_the_lattice_is_the_declared_one(self):
         spread = lattice_sums.precise_spread(LARGEST)
@@ -148,19 +165,28 @@ class TestTheSixtyDigitLattice:
         assert MP.nstr(node.plug_in_mass_error, 4) == "-2.044e-19"
         assert MP.nstr(node.joint_error, 3) == "-4.8e-36"
 
-    def test_the_symbolic_normal_agrees_with_the_sixty_digit_one(self):
-        for point in (sympy.Integer(0), sympy.Integer(1), sympy.Integer(12)):
-            precise_point = lattice_sums.to_precise(point)
-            assert math.isclose(
-                symbolic.to_float(symbolic.standard_normal(point)),
-                float(lattice_sums.standard_normal(precise_point)),
-                rel_tol=1e-15,
-            )
-            assert math.isclose(
-                symbolic.to_float(symbolic.upper_tail(point)),
-                float(lattice_sums.upper_tail(precise_point)),
-                rel_tol=1e-15,
-            )
+    @pytest.mark.parametrize(
+        "point",
+        [
+            sympy.Integer(0),
+            sympy.Rational(1, 3),
+            sympy.Integer(1),
+            sympy.Rational(9, 2),
+            sympy.Integer(12),
+            sympy.Integer(40),
+        ],
+    )
+    def test_the_symbolic_normal_agrees_with_the_sixty_digit_one(self, point):
+        # The density and the tail are written twice, once for each kind of number.
+        # This is what ties the two, so it is held to fifty digits and not to a float.
+        tolerance = MP.mpf(10) ** -50
+        precise_point = lattice_sums.to_precise(point)
+        for by_symbol, at_sixty_digits in (
+            (symbolic.standard_normal, lattice_sums.standard_normal),
+            (symbolic.upper_tail, lattice_sums.upper_tail),
+        ):
+            expected = lattice_sums.to_precise(by_symbol(point))
+            assert abs(at_sixty_digits(precise_point) / expected - 1) < tolerance
 
 
 class TestTheFloatQuadrature:
@@ -188,7 +214,7 @@ class TestTheFloatQuadrature:
 
     def test_the_divergence_agrees_with_the_sixty_digit_one(self):
         # The rebuild's cross integral plus log p* is the same KL, from the grid's own
-        # plug-in moments, which sit within parts in 1e30 of the exact ones.
+        # plug-in moments. Step 1.6's Part B pins those within 1e-29 of the exact ones.
         sums = lattice_sums.rebuild_prior_sums(lattice_sums.precise_spread(LARGEST))
         for offset in (-6.0, 0.0, 9.0):
             node = lattice_sums.rebuild_node_sums(
