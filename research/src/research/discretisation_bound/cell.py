@@ -42,6 +42,7 @@ __all__ = [
     "observation_noise",
     "predictive_spread",
     "require_assertions",
+    "require_positive_spread",
     "state_grid",
     "strip_half_width",
 ]
@@ -182,6 +183,22 @@ def require_assertions() -> None:
             "the discretisation-bound checks are assert statements, which python -O"
             " strips, so there is nothing to run"
         )
+
+
+def require_positive_spread(spread: sympy.Expr) -> None:
+    """Refuse a prior spread that is zero or negative.
+
+    The derivation's bounds are written for `σ > 0`. Several are not even in `σ`, so
+    a negative one would come back as a smaller number that bounds nothing.
+
+    Args:
+        spread: the prior spread `σ`. A symbol whose sign is not known passes.
+
+    Raises:
+        ValueError: if `spread` is known not to be positive.
+    """
+    if spread.is_positive is False:
+        raise ValueError(f"the prior spread has to be positive, and it is {spread}")
 
 
 def departure_from_declared() -> float:

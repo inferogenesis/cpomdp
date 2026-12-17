@@ -168,6 +168,27 @@ class TestPartATheFourPriorSideTails:
         assert ratios == {"2.26029e-30"}
 
 
+class TestASpreadThatIsNotPositive:
+    # Several bounds are not even in the spread, so a negative one would come back
+    # as a smaller number that bounds nothing.
+    @pytest.mark.parametrize("spread", [sympy.Integer(0), sympy.Rational(-7, 10)])
+    def test_it_is_refused_wherever_a_bound_is_built(self, spread):
+        point = sympy.Integer(12)
+        for build in (
+            lambda: prior_tails.envelope("first_moment", point, spread),
+            lambda: prior_tails.precise_envelope("first_moment", spread),
+            lambda: prior_tails.tail_bounds(spread),
+            lambda: prior_tails.pin_bounds(spread),
+            lambda: prior_tails.edge_distance(spread),
+            lambda: prior_tails.edge_distance_move(spread),
+        ):
+            with pytest.raises(ValueError, match="positive"):
+                build()
+
+    def test_a_symbol_of_unknown_sign_passes(self):
+        cell.require_positive_spread(sympy.Symbol("sigma"))
+
+
 class TestPartBTheGridPriorMoments:
     def test_the_four_rearrangements(self):
         assert prior_tails.mean_offset_residual() == 0

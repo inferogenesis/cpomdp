@@ -88,8 +88,11 @@ class TestPartDThePosteriorSideTails:
 
     def test_the_likelihood_row_through_the_square(self):
         # 324/s_p^2 <= 162 holds. The page's route, 18/s_p <= 12.73, squares to 162.05.
-        smallest = cell.SPREADS[0]
-        assert to_float(324 / (smallest**2 + 2)) <= 162
+        box_width = 2 * cell.OBSERVATION_HALF_WIDTH  # 18, in predictive spreads
+        smallest_scale = cell.predictive_spread(cell.SPREADS[0])  # s_p
+        assert box_width**2 == 324
+        assert to_float(box_width**2 / smallest_scale**2) <= 162
+        assert to_float(box_width / smallest_scale) <= 12.73
         assert f"{12.73**2:.2f}" == "162.05"
 
     def test_the_tails_at_three_spreads(self):
@@ -157,6 +160,20 @@ class TestPartETheFloor:
         # The window mu* +- sigma then holds x = 0, where the noise is smallest.
         with pytest.raises(ValueError, match="below mu"):
             posterior_tails.predictive_floor(spread)
+
+    @pytest.mark.parametrize("spread", [sympy.Integer(0), sympy.Rational(-7, 10)])
+    def test_a_spread_that_is_not_positive_is_refused(self, spread):
+        # The floor is not even in the spread. At -0.7 it would come back near
+        # 3e-17, far above the density it is meant to lie under.
+        for build in (
+            lambda: posterior_tails.predictive_floor(spread),
+            lambda: posterior_tails.joint_relative_error(spread),
+            lambda: posterior_tails.tail_bounds(spread),
+            lambda: posterior_tails.state_grid_totals(spread),
+            lambda: posterior_tails.posterior_step(spread),
+        ):
+            with pytest.raises(ValueError, match="positive"):
+                build()
 
     @pytest.mark.parametrize("spread_index", range(len(cell.SPREADS)))
     def test_the_floor_lies_under_the_predictive(self, spread_index):

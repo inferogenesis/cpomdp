@@ -155,7 +155,11 @@ def posterior_step(spread: sympy.Expr) -> sympy.Expr:
 
     Returns:
         The step. It grows with the spread, so the largest spread has the largest.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive_spread(spread)
     return cell.STATE_STEP * cell.predictive_spread(spread) / sympy.sqrt(2)
 
 
@@ -300,10 +304,11 @@ def predictive_floor(spread: sympy.Expr) -> sympy.Expr:
         The floor.
 
     Raises:
-        ValueError: if `spread` is `μ*` or more. The window `μ* ± σ` then reaches
-            zero, where the noise is smallest, and `R(μ* − σ)` is no longer the
-            smallest noise in it.
+        ValueError: if `spread` is zero or negative, or is `μ*` or more. In the
+            second case the window `μ* ± σ` reaches zero, where the noise is
+            smallest, and `R(μ* − σ)` is no longer the smallest noise in it.
     """
+    cell.require_positive_spread(spread)
     if (cell.RIDGE_MEAN - spread).is_positive is False:
         raise ValueError(f"the floor needs a spread below mu*, and it is {spread}")
     smallest_noise = cell.observation_noise(cell.RIDGE_MEAN - spread)  # R_min
@@ -553,13 +558,18 @@ def main() -> None:
     for name, slack in worst_rows.items():
         print(f"  row {name:<15} smallest slack {slack:.4g}")
         assert slack >= 0.0, (name, slack)
-    scale = cell.predictive_spread(largest)
-    assert symbolic.to_float(cell.OBSERVATION_HALF_WIDTH * largest / scale) <= 4
-    assert symbolic.to_float(cell.RIDGE_MEAN + 9 * largest**2 / scale) <= 5.97
-    assert symbolic.to_float(2 * largest**2 / scale**2) <= 0.4
-    assert symbolic.to_float(smallest**2 / (smallest**2 + 2)) >= 1e-5
-    assert symbolic.to_float(324 / (smallest**2 + 2)) <= 162
-    assert symbolic.to_float(18 / cell.predictive_spread(smallest)) <= 12.73
+    # The figures the rows of the `G` table are built from, each read off the cell.
+    reach = cell.OBSERVATION_HALF_WIDTH  # 9, the box's half-width in s_p
+    largest_scale = cell.predictive_spread(largest)  # s_p at the largest spread
+    smallest_scale = cell.predictive_spread(smallest)  # s_p at the smallest
+    assert symbolic.to_float(reach * largest / largest_scale) <= 4
+    assert (
+        symbolic.to_float(cell.RIDGE_MEAN + reach * largest**2 / largest_scale) <= 5.97
+    )
+    assert symbolic.to_float(cell.PLUG_IN_NOISE * largest**2 / largest_scale**2) <= 0.4
+    assert symbolic.to_float(smallest**2 / smallest_scale**2) >= 1e-5
+    assert symbolic.to_float((2 * reach) ** 2 / smallest_scale**2) <= 162
+    assert symbolic.to_float(2 * reach / smallest_scale) <= 12.73
     assert f"{12.73**2:.2f}" == "162.05"
     print("  (18/s_p)^2 = 324/s_p^2 <= 162 holds. The page's 12.73 squares to 162.05")
     row_constants = sum(constant for constant, _ in ROW_CAPS.values())

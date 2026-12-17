@@ -122,7 +122,11 @@ def envelope(name: str, point: sympy.Expr, spread: sympy.Expr) -> sympy.Expr:
     Returns:
         `φ(t)`, `(μ* + σ|t|)φ(t)` or `4σ²t²φ(t)`. Each is even in `t`, so one
         envelope serves both tails.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive_spread(spread)
     return {
         "mass": symbolic.standard_normal(point),
         "first_moment": (cell.RIDGE_MEAN + spread * sympy.Abs(point))
@@ -246,7 +250,11 @@ def precise_envelope(
 
     Returns:
         `E(t)` at an `mpmath` position.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive_spread(spread)
     # The spread goes in as an argument, so no rational is printed as a float. The
     # position is left real, since a positive symbol would drop the |t|.
     point = sympy.Symbol("t", real=True)
@@ -328,7 +336,11 @@ def tail_bounds(spread: sympy.Expr) -> dict[str, sympy.Expr]:
 
     Returns:
         The bounds for `m_π`, `Σxπ`, `Σ(x − μ̂)²π` and `Σf_y`, exact.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive_spread(spread)
     edge_density = symbolic.standard_normal(EDGE)  # φ(12)
     mass = 2 * edge_density * (1 / EDGE + PRIOR_HALF_STEP)
     return {
@@ -455,7 +467,11 @@ def edge_distance(spread: sympy.Expr) -> sympy.Expr:
 
     Returns:
         `n*`.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive_spread(spread)
     return (
         EDGE * cell.predictive_spread(spread) - cell.OBSERVATION_HALF_WIDTH * spread
     ) / sympy.sqrt(2)
