@@ -344,9 +344,11 @@ def floor_margin(
         The smallest ratio. At least one if the floor lies under `p*` at each reading.
 
     Raises:
+        IndexError: if `spread_index` is not one of the declared spreads'.
         ValueError: if `fractions` is empty or holds a reading outside the box, where
             the floor is not claimed.
     """
+    cell.require_spread_index(spread_index)
     _require_box_fractions(fractions)
     spread = threshold.SPREADS[spread_index]
     floor = symbolic.to_float(predictive_floor(cell.SPREADS[spread_index]))
@@ -411,9 +413,11 @@ def node_margins(
         relative error of `m_J`. None is negative if every bound holds.
 
     Raises:
+        IndexError: if `spread_index` is not one of the declared spreads'.
         ValueError: if `fractions` is empty or holds a reading outside the box, where
             the bounds are not claimed.
     """
+    cell.require_spread_index(spread_index)
     _require_box_fractions(fractions)
     exact = cell.SPREADS[spread_index]
     prior_mass = _prior_sums(spread_index).mass  # m_π
@@ -457,9 +461,11 @@ def edge_excess(
         widths. Positive if `n*` is a lower bound on the lattice.
 
     Raises:
+        IndexError: if `spread_index` is not one of the declared spreads'.
         ValueError: if `fractions` is empty or holds a reading outside the box. `n*`
             is the edge distance at the box's own edge and bounds nothing past it.
     """
+    cell.require_spread_index(spread_index)
     _require_box_fractions(fractions)
     distance = lattice_sums.to_precise(
         prior_tails.edge_distance(cell.SPREADS[spread_index])
@@ -478,7 +484,11 @@ def prior_variance_excess(spread_index: int) -> float:
 
     Returns:
         The excess. Positive if the plug-in posterior is narrower than the prior.
+
+    Raises:
+        IndexError: if `spread_index` is not one of the declared spreads'.
     """
+    cell.require_spread_index(spread_index)
     sums = _prior_sums(spread_index)
     return float((sums.spread**2 - sums.plug_in_variance) / sums.spread**2)
 

@@ -43,6 +43,7 @@ __all__ = [
     "predictive_spread",
     "require_assertions",
     "require_positive",
+    "require_spread_index",
     "state_grid",
     "strip_half_width",
 ]
@@ -207,6 +208,25 @@ def require_positive(quantity: sympy.Expr | float, name: str) -> None:
         refused = not quantity > 0
     if refused:
         raise ValueError(f"{name} has to be positive, and it is {quantity}")
+
+
+def require_spread_index(spread_index: int) -> None:
+    """Refuse an index that is not one of the declared spreads'.
+
+    Python reads a negative index as counting from the end, so `-1` would return the
+    largest spread's figures without a word.
+
+    Args:
+        spread_index: which declared spread, from 0.
+
+    Raises:
+        IndexError: if `spread_index` is negative or past the last declared spread.
+    """
+    if not 0 <= spread_index < len(SPREADS):
+        raise IndexError(
+            f"spread_index is {spread_index}, and the declared spreads run from 0 to"
+            f" {len(SPREADS) - 1}"
+        )
 
 
 def departure_from_declared() -> float:

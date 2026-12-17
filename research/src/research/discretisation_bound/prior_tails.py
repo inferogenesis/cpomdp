@@ -440,6 +440,7 @@ def pin_bounds(spread: sympy.Expr) -> dict[str, sympy.Expr]:
     Raises:
         ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive(spread, "the prior spread")
     tails = tail_bounds(spread)
     mass_error, first_error = tails["mass"], tails["first_moment"]
     mean_pin = (first_error + cell.RIDGE_MEAN * mass_error) / (1 - mass_error)
@@ -529,6 +530,7 @@ def edge_distance_move(spread: sympy.Expr) -> mpmath.mpf:
     Raises:
         ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive(spread, "the prior spread")
     pins = {
         name: lattice_sums.to_precise(value)
         for name, value in pin_bounds(spread).items()
@@ -560,7 +562,11 @@ def prior_margins(spread_index: int) -> dict[str, float]:
     Returns:
         The margins of the three prior tails and of the pins on `μ̂`, `ŝ²`, `R̂` and
         `K`, by name. None is negative if every bound holds.
+
+    Raises:
+        IndexError: if `spread_index` is not one of the declared spreads'.
     """
+    cell.require_spread_index(spread_index)
     exact = cell.SPREADS[spread_index]
     spread = lattice_sums.precise_spread(spread_index)
     sums = lattice_sums.rebuild_prior_sums(spread)

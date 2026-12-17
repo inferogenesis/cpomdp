@@ -252,6 +252,12 @@ class TestPartCWhereThePlugInPosteriorSits:
 
 
 class TestAgainstThePriorSumsAtSixtyDigits:
+    @pytest.mark.parametrize("spread_index", [-1, len(cell.SPREADS)])
+    def test_an_index_outside_the_declared_spreads_is_refused(self, spread_index):
+        # Python would read -1 as the last spread and answer for the wrong one.
+        with pytest.raises(IndexError, match="declared spreads"):
+            prior_tails.prior_margins(spread_index)
+
     def test_the_table_at_the_largest_spread(self):
         # Lattice error beside bound, as the RESULT tabulates them.
         precise = lattice_sums.MP

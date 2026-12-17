@@ -226,6 +226,18 @@ class TestAgainstTheLatticeAtSixtyDigits:
             with pytest.raises(ValueError, match="half-width"):
                 check(LAST_INDEX, fractions)
 
+    @pytest.mark.parametrize("spread_index", [-1, len(cell.SPREADS)])
+    def test_an_index_outside_the_declared_spreads_is_refused(self, spread_index):
+        # Python would read -1 as the last spread and answer for the wrong one.
+        for check in (
+            posterior_tails.floor_margin,
+            posterior_tails.node_margins,
+            posterior_tails.edge_excess,
+            posterior_tails.prior_variance_excess,
+        ):
+            with pytest.raises(IndexError, match="declared spreads"):
+                check(spread_index)
+
     def test_the_nearest_edge_sits_just_past_the_exact_distance(self):
         assert f"{posterior_tails.edge_excess(LAST_INDEX):.1e}" == "3.7e-30"
 
