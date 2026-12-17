@@ -108,7 +108,11 @@ def precise_spread(spread_index: int) -> mpmath.mpf:
 
     Returns:
         `σ`.
+
+    Raises:
+        IndexError: if `spread_index` is not one of the declared spreads'.
     """
+    cell.require_spread_index(spread_index)
     return to_precise(cell.SPREADS[spread_index])
 
 
@@ -478,10 +482,12 @@ def engine_departure(spread_index: int, readings: int = 5) -> dict[str, float]:
         it is itself as small as `1e−9` nats at the smallest spread.
 
     Raises:
+        IndexError: if `spread_index` is not one of the declared spreads'.
         ValueError: if `readings` is under two, which cannot span the box, or if the
             engine returns a value that is not finite. The engine marks a reading its
             rule declined with NaN, and there is nothing to compare there.
     """
+    cell.require_spread_index(spread_index)
     if readings < 2:
         raise ValueError(f"readings must be at least two, got {readings}")
     from cpomdp._lab.reference.gap import averaged_inference_gap

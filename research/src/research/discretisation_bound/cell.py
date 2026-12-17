@@ -194,18 +194,22 @@ def require_positive(quantity: sympy.Expr | float, name: str) -> None:
     negative one would come back as a number that bounds nothing.
 
     Args:
-        quantity: the value. A SymPy symbol whose sign is not known passes, because
-            the symbolic identities are stated with one.
+        quantity: the value. A SymPy expression with a free symbol in it passes
+            unless it is known not to be positive, because the symbolic identities
+            are stated with one.
         name: what the quantity is, for the message.
 
     Raises:
-        ValueError: if `quantity` is zero or negative, or is a float that is not a
-            number.
+        ValueError: if `quantity` is a number that is not positive and finite. That
+            takes in zero, a negative, an infinity and NaN, as a float or in SymPy.
     """
     if isinstance(quantity, sympy.Basic):
-        refused = quantity.is_positive is False
+        positive_number = quantity.is_positive and quantity.is_finite
+        refused = quantity.is_positive is False or (
+            quantity.is_number and not positive_number
+        )
     else:
-        refused = not quantity > 0
+        refused = not 0 < quantity < float("inf")
     if refused:
         raise ValueError(f"{name} has to be positive, and it is {quantity}")
 
