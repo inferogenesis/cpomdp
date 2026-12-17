@@ -1477,5 +1477,5 @@ its `KL(y)` agrees to `1e−9` relative at three readings.
 **The prior sums on the lattice.** In prior widths the three prior sums are the same
 lattice sum at every spread. `m_π − 1` is `−3.56262e−33`, the second-moment sum's error
 over `σ²` is `−5.20056e−31`, and `ŝ²/σ² − 1` is `−5.16493e−31`. The first-moment sum's
-error at `σ = 0.7` is `−1.1266e−32`. The lattice is symmetric about `μ*`, so `μ̂ − μ*`
-is zero on it to fifty digits.
+error at `σ = 0.7` is `−1.1266e−32`. The lattice is symmetric about `μ*`, and
+`|μ̂ − μ*|` is under `1e−50` on it.

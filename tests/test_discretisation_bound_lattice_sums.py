@@ -217,7 +217,32 @@ class TestTheSixtyDigitLattice:
             assert abs(at_sixty_digits(precise_point) / expected - 1) < tolerance
 
 
+class TestTheSymbolicForms:
+    def test_an_exact_number_is_read_to_the_nearest_float(self):
+        assert symbolic.to_float(sympy.Rational(1, 3)) == 1 / 3
+        assert symbolic.to_float(sympy.sqrt(10)) == math.sqrt(10)
+
+    def test_a_difference_of_nearly_equal_terms_keeps_its_digits(self):
+        # The terms cancel to forty figures and leave 1e-80. Taken term by term in
+        # floats, roundoff near 1e-16 is all that would be left.
+        small = sympy.Rational(1, 10**40)
+        difference = (sympy.sqrt(2) + small) ** 2 - 2 - 2 * small * sympy.sqrt(2)
+        assert symbolic.to_float(difference) == 1e-80
+
+    def test_the_density_at_the_state_box_edge(self):
+        edge_density = symbolic.to_float(symbolic.standard_normal(sympy.Integer(12)))
+        assert f"{edge_density:.4e}" == "2.1464e-32"
+
+
 class TestTheFloatQuadrature:
+    @pytest.mark.parametrize("state", ["-3.2", "0", "3.1622776601683795", "9.75"])
+    def test_the_noise_agrees_with_the_sixty_digit_one(self, state):
+        # The float form reads its constants from the threshold module and the
+        # sixty-digit form from the cell, so this is what would notice them part.
+        floated = predictive.noise(float(state))
+        precise = float(lattice_sums.noise(lattice_sums.to_precise(state)))
+        assert math.isclose(floated, precise, rel_tol=1e-15)
+
     @pytest.mark.parametrize("offset", [-14.0, 0.0, 14.0])
     def test_the_predictive_agrees_with_the_sixty_digit_one(self, offset):
         precise = float(
