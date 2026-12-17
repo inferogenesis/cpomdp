@@ -27,6 +27,7 @@ __all__ = [
     "CURVATURE",
     "GAP_BAR",
     "LARGEST_SPREAD",
+    "MEASURED_ERROR",
     "OBSERVATION_HALF_WIDTH",
     "OBSERVATION_STEP",
     "PLUG_IN_NOISE",
@@ -88,6 +89,13 @@ LARGEST_SPREAD = SPREADS[-1]
 
 GAP_BAR = sympy.Float(operating_point.THRESHOLD, 30) / operating_point.K_MIN
 """`T / k_min`, the most `δ_ref` may be for D1 and D2 to be tests."""
+
+MEASURED_ERROR = 1.8e-12
+"""The engine's measured discretisation error at `σ = 0.7`, in nats.
+
+From the RESULT of 2026-09-11 in `research/gate_d4_registration.md`. The bounds are
+compared with it and none is derived from it.
+"""
 
 STATE_HALF_WIDTH = sympy.Rational(threshold.DECLARED.state_half_width)
 """The state box's half-width in prior spreads, 12."""

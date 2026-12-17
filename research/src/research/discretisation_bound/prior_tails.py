@@ -23,8 +23,7 @@ What is checked, in the notes' order:
 6. **Part C, where the plug-in posterior sits.** `n* = (12s_p − 9σ)/√2`, falling in
    `σ`, and moved by less than `1e−27` by Part B's pins.
 
-Parts D to F, on the two sums centred on the plug-in posterior, are not checked
-here.
+`posterior_tails` takes Parts D to F, the two sums centred on the plug-in posterior.
 """
 
 import collections.abc
