@@ -169,8 +169,8 @@ class TestPartATheFourPriorSideTails:
 
 
 class TestASpreadThatIsNotPositive:
-    # Several bounds are not even in the spread, so a negative one would come back
-    # as a smaller number that bounds nothing.
+    # Several bounds change value when the spread's sign flips, so a negative spread
+    # gives a smaller number that bounds nothing.
     @pytest.mark.parametrize("spread", [sympy.Integer(0), sympy.Rational(-7, 10)])
     def test_it_is_refused_wherever_a_bound_is_built(self, spread):
         point = sympy.Integer(12)

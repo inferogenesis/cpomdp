@@ -168,13 +168,14 @@ class TestPartETheFloor:
 
     @pytest.mark.parametrize("spread", [sympy.Integer(0), sympy.Rational(-7, 10)])
     def test_a_spread_that_is_not_positive_is_refused(self, spread):
-        # The floor is not even in the spread. At -0.7 it would come back near
+        # The floor changes value when the spread's sign flips. At -0.7 it is near
         # 3e-17, far above the density it is meant to lie under.
         for build in (
             lambda: posterior_tails.predictive_floor(spread),
             lambda: posterior_tails.joint_relative_error(spread),
             lambda: posterior_tails.tail_bounds(spread),
             lambda: posterior_tails.state_grid_totals(spread),
+            lambda: posterior_tails.route_b_decades(spread),
             lambda: posterior_tails.posterior_step(spread),
         ):
             with pytest.raises(ValueError, match="positive"):

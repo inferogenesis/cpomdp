@@ -240,6 +240,7 @@ def tail_bounds(spread: sympy.Expr) -> dict[str, sympy.Expr]:
     Raises:
         ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive(spread, "the prior spread")
     distance = prior_tails.edge_distance(spread)  # n*
     return {
         "plug_in_mass": plug_in_mass_tails(distance),
@@ -370,6 +371,7 @@ def joint_relative_error(spread: sympy.Expr) -> sympy.Expr:
     Raises:
         ValueError: if `spread` is zero or negative, or is `μ*` or more.
     """
+    cell.require_positive(spread, "the prior spread")
     tails = prior_tails.tail_bounds(spread)
     return (tails["joint"] / predictive_floor(spread) + tails["mass"]) / (
         1 - tails["mass"]
@@ -491,7 +493,11 @@ def route_b_decades(spread: sympy.Expr) -> dict[str, float]:
 
     Returns:
         `log₁₀` of each bound, by sum.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive(spread, "the prior spread")
     logs = {
         **prior_sums.log_error_bounds(spread),
         "joint": likelihood_strip.log_route_b_bound(spread),
@@ -514,6 +520,7 @@ def state_grid_totals(spread: sympy.Expr) -> dict[str, float]:
     Raises:
         ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive(spread, "the prior spread")
     return {
         name: symbolic.to_float(bound)
         for name, bound in {

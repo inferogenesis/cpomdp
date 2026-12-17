@@ -188,9 +188,9 @@ def require_assertions() -> None:
 def require_positive(quantity: sympy.Expr | float, name: str) -> None:
     """Refuse a quantity the derivation takes as positive, when it is not.
 
-    The bounds are written for a positive spread, edge distance and split. Several
-    are not even in such a quantity, or divide by it, so a zero or a negative one
-    would come back as a number that bounds nothing.
+    The bounds are written for a positive spread, edge distance and split. Some of
+    them change value when its sign flips and some divide by it, so a zero or a
+    negative one would come back as a number that bounds nothing.
 
     Args:
         quantity: the value. A SymPy symbol whose sign is not known passes, because
