@@ -537,6 +537,7 @@ def _table_row(bounds: dict[str, sympy.Expr], name: str) -> str:
 
 def main() -> None:
     """Check pages 8 to 12, print the table and assert every claim in it."""
+    cell.require_assertions()
     assert cell.departure_from_declared() < 1e-15
 
     print("=== The four M, derived ===")

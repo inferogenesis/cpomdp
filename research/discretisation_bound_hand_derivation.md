@@ -1437,3 +1437,45 @@ through the normalisations and the log are still to come.
 11. **Not an error.** The (a) to (d) integrands are entire, so `a_cap` is inherited from
     `f_y` there. Nothing forces it. For (a) the best strip would give the Poisson exponent,
     about `e^{−87730}`, against the inherited strip's `e^{−4138}`. Neither matters.
+
+## RESULT 2026-12-16: the lattice sums rebuilt at sixty digits
+
+Part 1's checks were SymPy and float quadrature. Part 2's tails sit near `1e−30`, below
+float roundoff, so the checks of steps 1.5 to 1.8 need the engine's sums at a higher
+precision. This entry covers the three modules those checks share: `lattice_sums`,
+`predictive`, and `symbolic`, which holds the standard normal's density and tail in
+SymPy. An entry for each step follows it.
+
+`research/src/research/discretisation_bound/`, run with
+
+```text
+uv run --no-sync python -m research.discretisation_bound.lattice_sums
+```
+
+and asserted from `tests/test_discretisation_bound_lattice_sums.py`. Nothing reports a
+warrant.
+
+**Two kinds of number, and what each licenses.**
+
+- *Sixty digits.* `lattice_sums` rebuilds steps 1 to 5 of the prelims in `mpmath` on
+  the declared lattice, with exact spacing and the engine's weights. It reads an error
+  of `1e−33` to about twenty-five figures. The integrals it compares with are adaptive
+  quadrature at the same precision, so they are accurate and not certified.
+- *Floats.* `predictive` evaluates `p*`, the exact posterior and `KL(y)` by quadrature
+  on a fixed grid. That corroborates an inequality on the points tried and proves
+  nothing between them.
+
+**The rebuild is tied to the engine.** At the spreads `0.005`, `0.0592` and `0.7` the
+float engine's `μ̂` and `ŝ²` agree with the rebuild to better than `1e−12` relative. Its
+divergence at five readings across the observation box agrees to better than `1e−12`
+nats.
+
+**The floats are tied to the rebuild.** At `σ = 0.7`, `predictive`'s `p*` agrees with
+the sixty-digit quadrature to `1e−10` relative at `μ*` and 14 either side of it, and
+its `KL(y)` agrees to `1e−9` relative at three readings.
+
+**The prior sums on the lattice.** In prior widths the three prior sums are the same
+lattice sum at every spread. `m_π − 1` is `−3.56262e−33`, the second-moment sum's error
+over `σ²` is `−5.20056e−31`, and `ŝ²/σ² − 1` is `−5.16493e−31`. The first-moment sum's
+error at `σ = 0.7` is `−1.1266e−32`. The lattice is symmetric about `μ*`, and
+`|μ̂ − μ*|` is under `1e−50` on it.
