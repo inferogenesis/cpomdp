@@ -1442,8 +1442,9 @@ through the normalisations and the log are still to come.
 
 Part 1's checks were SymPy and float quadrature. Part 2's tails sit near `1e−30`, below
 float roundoff, so the checks of steps 1.5 to 1.8 need the engine's sums at a higher
-precision. This entry covers the two modules those checks share. An entry for each step
-follows it.
+precision. This entry covers the three modules those checks share: `lattice_sums`,
+`predictive`, and `symbolic`, which holds the standard normal's density and tail in
+SymPy. An entry for each step follows it.
 
 `research/src/research/discretisation_bound/`, run with
 
