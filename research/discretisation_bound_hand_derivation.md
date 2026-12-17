@@ -1591,8 +1591,8 @@ fifteen spreads. At `σ = 0.7`:
 | `Σ(x − μ̂)²π`, over `σ²` | `−5.20056e−31` | `2.26029e−30` |
 
 The tightest is `m_π`'s, which the bound clears by 8.6% at every spread. Part A's
-fourth bound, on `Σf_y`, is `1.55558e−33`. The next entry compares it with the lattice,
-since that sum depends on the reading.
+fourth bound, on `Σf_y`, is `1.55558e−33`. That sum depends on the reading, so it is
+not compared with the lattice here.
 
 The lattice is symmetric about `μ*`, so it puts no error into `μ̂` or `R̂`. Their pins
 are valid, and nothing on the lattice comes near them. Only the engine's roundoff moves
@@ -1608,7 +1608,7 @@ do not use (d). The lattice has `ŝ²/σ² − 1 = −5.165e−31`.
 ## CLARIFICATION 2026-12-16: what the run corrects in step 1.6, parts A to C
 
 1. **Rows (b) and (c) of Part A round down.** `4.5e−32` is `4.50844e−32` and
-   `1.1e−30` is `1.10754e−30`. The safe figures are `4.6e−32` and `1.2e−30`. Part F
-   repeats the page's figures.
+   `1.1e−30` is `1.10754e−30`. The safe figures are `4.6e−32` and `1.2e−30`. The
+   table in Part F of the notes repeats `4.5e−32` and `1.1e−30`.
 2. **Part C's table rounds `n` up twice.** 12.0 is 11.968 and 11.5 is 11.485. `n` is
    used as a lower bound, so the safe figures are 11.96 and 11.48.

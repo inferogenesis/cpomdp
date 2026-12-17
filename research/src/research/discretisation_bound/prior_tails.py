@@ -23,8 +23,8 @@ What is checked, in the notes' order:
 6. **Part C, where the plug-in posterior sits.** `n* = (12s_p − 9σ)/√2`, falling in
    `σ`, and moved by less than `1e−27` by Part B's pins.
 
-Parts D to F, on the two sums centred on the plug-in posterior, have a module of
-their own.
+Parts D to F, on the two sums centred on the plug-in posterior, are not checked
+here.
 """
 
 import collections.abc
@@ -269,7 +269,11 @@ def lemma_one_margin(
     good, the nodes past `x` add at most `∫_x^∞ E / step`. So the sum is checked at
     256 nodes, then at each doubling, and ends when that integral is under `10^−70`
     of the whole one. The rule is relative, so an envelope of any size is summed to
-    the same sixty digits.
+    the same sixty digits. That last integral is then taken off the margin, since
+    the nodes left out could add up to it.
+
+    The integrals are adaptive quadrature at the working precision. They are accurate
+    and not certified.
 
     Args:
         envelope_at: the envelope `E` at a position, at the working precision.
@@ -277,7 +281,8 @@ def lemma_one_margin(
         step: the lattice step in the same units.
 
     Returns:
-        The margin. Non-negative if Lemma 1 holds for this envelope.
+        A lower bound on the margin, short of it by at most `10^−70` of the
+        integral. If it is positive, Lemma 1 holds for this envelope.
 
     Raises:
         ArithmeticError: if the sum has not settled within `_LEMMA_ONE_NODES` nodes.
@@ -302,8 +307,9 @@ def lemma_one_margin(
         position = edge + index * step
         total += envelope_at(position)
         if index == next_check:
-            if abs(integral_from(position)) <= negligible:
-                return integral - step * total
+            left_out = abs(integral_from(position))
+            if left_out <= negligible:
+                return integral - step * total - left_out
             next_check *= 2
     raise ArithmeticError(
         f"the node sum has not settled after {_LEMMA_ONE_NODES} nodes. The envelope"

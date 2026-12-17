@@ -48,9 +48,13 @@ class TestTheRegroupingAndTheLemmas:
             lattice_sums.standard_normal(edge + number * step)
             for number in range(1, 4001)
         )
+        longer_sum = integral - step * node_sum
         assert margin > 0
-        assert abs(margin / (integral - step * node_sum) - 1) < precise.mpf(10) ** -40
+        assert abs(margin / longer_sum - 1) < precise.mpf(10) ** -40
         assert precise.nstr(margin, 3) == "5.03e-443"
+        # What comes back is a lower bound: the nodes left out are taken off, so it
+        # cannot sit above a sum carried further, beyond the quadrature's own error.
+        assert margin - longer_sum <= precise.mpf(10) ** -50 * integral
 
     def test_an_envelope_that_rises_fails_the_lemma(self):
         # Lemma 1 needs a falling envelope. This one peaks three steps past the edge.
