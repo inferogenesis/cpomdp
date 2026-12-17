@@ -42,7 +42,7 @@ __all__ = [
     "observation_noise",
     "predictive_spread",
     "require_assertions",
-    "require_positive_spread",
+    "require_positive",
     "state_grid",
     "strip_half_width",
 ]
@@ -185,20 +185,28 @@ def require_assertions() -> None:
         )
 
 
-def require_positive_spread(spread: sympy.Expr) -> None:
-    """Refuse a prior spread that is zero or negative.
+def require_positive(quantity: sympy.Expr | float, name: str) -> None:
+    """Refuse a quantity the derivation takes as positive, when it is not.
 
-    The derivation's bounds are written for `σ > 0`. Several are not even in `σ`, so
-    a negative one would come back as a smaller number that bounds nothing.
+    The bounds are written for a positive spread, edge distance and split. Several
+    are not even in such a quantity, or divide by it, so a zero or a negative one
+    would come back as a number that bounds nothing.
 
     Args:
-        spread: the prior spread `σ`. A symbol whose sign is not known passes.
+        quantity: the value. A SymPy symbol whose sign is not known passes, because
+            the symbolic identities are stated with one.
+        name: what the quantity is, for the message.
 
     Raises:
-        ValueError: if `spread` is known not to be positive.
+        ValueError: if `quantity` is zero or negative, or is a float that is not a
+            number.
     """
-    if spread.is_positive is False:
-        raise ValueError(f"the prior spread has to be positive, and it is {spread}")
+    if isinstance(quantity, sympy.Basic):
+        refused = quantity.is_positive is False
+    else:
+        refused = not quantity > 0
+    if refused:
+        raise ValueError(f"{name} has to be positive, and it is {quantity}")
 
 
 def departure_from_declared() -> float:

@@ -186,7 +186,12 @@ class TestASpreadThatIsNotPositive:
                 build()
 
     def test_a_symbol_of_unknown_sign_passes(self):
-        cell.require_positive_spread(sympy.Symbol("sigma"))
+        cell.require_positive(sympy.Symbol("sigma"), "the prior spread")
+
+    @pytest.mark.parametrize("quantity", [0.0, -0.7, float("nan"), sympy.Integer(0)])
+    def test_the_guard_takes_floats_and_exact_numbers(self, quantity):
+        with pytest.raises(ValueError, match="the split L has to be positive"):
+            cell.require_positive(quantity, "the split L")
 
 
 class TestPartBTheGridPriorMoments:

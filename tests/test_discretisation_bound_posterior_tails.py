@@ -77,6 +77,11 @@ class TestPartDThePosteriorSideTails:
         }
         assert min(slacks.values()) >= 0.0, slacks
 
+    @pytest.mark.parametrize("spread", [0.0, -0.7, float("nan")])
+    def test_the_rows_refuse_a_spread_that_is_not_positive(self, spread):
+        with pytest.raises(ValueError, match="positive"):
+            posterior_tails.log_ratio_rows(spread)
+
     def test_the_rows_add_up_under_the_envelope(self):
         caps = posterior_tails.ROW_CAPS.values()
         constants = sum(constant for constant, _ in caps)

@@ -126,7 +126,7 @@ def envelope(name: str, point: sympy.Expr, spread: sympy.Expr) -> sympy.Expr:
     Raises:
         ValueError: if `spread` is zero or negative.
     """
-    cell.require_positive_spread(spread)
+    cell.require_positive(spread, "the prior spread")
     return {
         "mass": symbolic.standard_normal(point),
         "first_moment": (cell.RIDGE_MEAN + spread * sympy.Abs(point))
@@ -254,7 +254,7 @@ def precise_envelope(
     Raises:
         ValueError: if `spread` is zero or negative.
     """
-    cell.require_positive_spread(spread)
+    cell.require_positive(spread, "the prior spread")
     # The spread goes in as an argument, so no rational is printed as a float. The
     # position is left real, since a positive symbol would drop the |t|.
     point = sympy.Symbol("t", real=True)
@@ -340,7 +340,7 @@ def tail_bounds(spread: sympy.Expr) -> dict[str, sympy.Expr]:
     Raises:
         ValueError: if `spread` is zero or negative.
     """
-    cell.require_positive_spread(spread)
+    cell.require_positive(spread, "the prior spread")
     edge_density = symbolic.standard_normal(EDGE)  # φ(12)
     mass = 2 * edge_density * (1 / EDGE + PRIOR_HALF_STEP)
     return {
@@ -436,6 +436,9 @@ def pin_bounds(spread: sympy.Expr) -> dict[str, sympy.Expr]:
 
     Returns:
         Bounds on `|μ̂ − μ*|`, `|ŝ²/σ² − 1|`, `|R̂ − R̄|`, `|μ̂ + μ*|` and `|K/K* − 1|`.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
     tails = tail_bounds(spread)
     mass_error, first_error = tails["mass"], tails["first_moment"]
@@ -471,7 +474,7 @@ def edge_distance(spread: sympy.Expr) -> sympy.Expr:
     Raises:
         ValueError: if `spread` is zero or negative.
     """
-    cell.require_positive_spread(spread)
+    cell.require_positive(spread, "the prior spread")
     return (
         EDGE * cell.predictive_spread(spread) - cell.OBSERVATION_HALF_WIDTH * spread
     ) / sympy.sqrt(2)
@@ -522,6 +525,9 @@ def edge_distance_move(spread: sympy.Expr) -> mpmath.mpf:
 
     Returns:
         The largest `|n − n*|` over the four corners.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
     pins = {
         name: lattice_sums.to_precise(value)

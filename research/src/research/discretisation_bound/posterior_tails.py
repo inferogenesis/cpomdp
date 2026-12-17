@@ -159,7 +159,7 @@ def posterior_step(spread: sympy.Expr) -> sympy.Expr:
     Raises:
         ValueError: if `spread` is zero or negative.
     """
-    cell.require_positive_spread(spread)
+    cell.require_positive(spread, "the prior spread")
     return cell.STATE_STEP * cell.predictive_spread(spread) / sympy.sqrt(2)
 
 
@@ -182,14 +182,6 @@ def cross_envelope_slope_residual() -> sympy.Expr:
     return sympy.simplify(sympy.diff(cross_envelope(point), point) - claimed)
 
 
-def _require_positive(distance: sympy.Expr) -> None:
-    """Refuse an edge distance that is not positive. `L2a` divides by it."""
-    if distance.is_positive is False:
-        raise ValueError(
-            f"the edge distance n has to be positive, and it is {distance}"
-        )
-
-
 def plug_in_mass_tails(distance: sympy.Expr) -> sympy.Expr:
     """Part D: both tails of `m_Q`, `2φ(n)(1/n + 0.0084)`.
 
@@ -202,7 +194,7 @@ def plug_in_mass_tails(distance: sympy.Expr) -> sympy.Expr:
     Raises:
         ValueError: if `distance` is zero or negative.
     """
-    _require_positive(distance)
+    cell.require_positive(distance, "the edge distance n")
     return 2 * symbolic.standard_normal(distance) * (1 / distance + POSTERIOR_HALF_STEP)
 
 
@@ -221,7 +213,7 @@ def cross_tails(distance: sympy.Expr) -> sympy.Expr:
     Raises:
         ValueError: if `distance` is zero or negative.
     """
-    _require_positive(distance)
+    cell.require_positive(distance, "the edge distance n")
     return (
         2
         * symbolic.standard_normal(distance)
@@ -244,6 +236,9 @@ def tail_bounds(spread: sympy.Expr) -> dict[str, sympy.Expr]:
 
     Returns:
         The bounds for `m_Q` and the cross sum, exact.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
     distance = prior_tails.edge_distance(spread)  # n*
     return {
@@ -266,7 +261,11 @@ def log_ratio_rows(spread: float) -> dict[str, float]:
         The smallest slack of rows `G1`, `G3`, `G4` and `G5`, and under `"whole"` of
         `|g| ≤ 183 + 2τ²`. None is negative if every row holds. `G2` has no slack to
         report, since `|G2| = τ²/2` exactly.
+
+    Raises:
+        ValueError: if `spread` is zero or negative, or is not a number.
     """
+    cell.require_positive(spread, "the prior spread")
     widths = np.linspace(-40.0, 40.0, 1601)[None, :]  # τ
     observations = (
         threshold.RIDGE_MEAN
@@ -308,7 +307,7 @@ def predictive_floor(spread: sympy.Expr) -> sympy.Expr:
             second case the window `μ* ± σ` reaches zero, where the noise is
             smallest, and `R(μ* − σ)` is no longer the smallest noise in it.
     """
-    cell.require_positive_spread(spread)
+    cell.require_positive(spread, "the prior spread")
     if (cell.RIDGE_MEAN - spread).is_positive is False:
         raise ValueError(f"the floor needs a spread below mu*, and it is {spread}")
     smallest_noise = cell.observation_noise(cell.RIDGE_MEAN - spread)  # R_min
@@ -363,10 +362,13 @@ def joint_relative_error(spread: sympy.Expr) -> sympy.Expr:
     `m_J = (p* + δ_J)/(1 + e₀)`, so `|ε_J| ≤ (|δ_J|/floor + |e₀|)/(1 − |e₀|)`.
 
     Args:
-        spread: the prior spread `σ`.
+        spread: the prior spread `σ`, below `μ*`.
 
     Returns:
         The bound.
+
+    Raises:
+        ValueError: if `spread` is zero or negative, or is `μ*` or more.
     """
     tails = prior_tails.tail_bounds(spread)
     return (tails["joint"] / predictive_floor(spread) + tails["mass"]) / (
@@ -508,6 +510,9 @@ def state_grid_totals(spread: sympy.Expr) -> dict[str, float]:
 
     Returns:
         The bound on both tails of each sum, by sum.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
     return {
         name: symbolic.to_float(bound)
