@@ -435,6 +435,7 @@ def visible_trapezoid_error(step_in_spreads: float) -> tuple[float, float]:
 
 def main() -> None:
     """Check pages 5 to 7 and assert each claim."""
+    cell.require_assertions()
     assert cell.departure_from_declared() < 1e-15
 
     print("=== H1: R(z) off the real axis ===")

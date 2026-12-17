@@ -6,11 +6,14 @@ floats. Every later check of the hand derivation's Part 2 rests on one or the ot
 both are tied down here: the rebuild to the float engine, and the floats to the rebuild.
 """
 
+import ast
 import importlib
+import inspect
 import math
 import pkgutil
 import subprocess
 import sys
+import textwrap
 import types
 
 import mpmath
@@ -41,18 +44,43 @@ def test_no_module_in_the_package_reports_a_warrant():
         assert not any(attribute.endswith("_SOURCE") for attribute in dir(module)), name
 
 
-def test_the_package_refuses_to_run_with_assertions_stripped():
-    # Every check in the package is an `assert`. Under `python -O` a module would
-    # print its table and check nothing, so the import fails instead.
-    stripped = subprocess.run(
-        [sys.executable, "-O", "-c", "import research.discretisation_bound"],
-        capture_output=True,
-        text=True,
-        check=False,
+def _run_stripped(*arguments: str) -> subprocess.CompletedProcess[str]:
+    """Run Python with `-O`, which strips every `assert`."""
+    return subprocess.run(
+        [sys.executable, "-O", *arguments], capture_output=True, text=True, check=False
     )
+
+
+def test_a_module_refuses_to_run_its_checks_with_assertions_stripped():
+    # Every check in the package is an `assert`. Under `python -O` a module would
+    # print its table and check nothing, so its `main` refuses instead.
+    stripped = _run_stripped("-m", "research.discretisation_bound.lattice_sums")
     assert stripped.returncode != 0
     assert "RuntimeError" in stripped.stderr
-    assert "-O" in stripped.stderr
+    assert "python -O" in stripped.stderr
+    assert "===" not in stripped.stdout
+
+
+def test_importing_a_module_with_assertions_stripped_is_allowed():
+    # Only running the checks needs assertions. The constants and helpers do not.
+    stripped = _run_stripped("-c", "from research.discretisation_bound import cell")
+    assert stripped.returncode == 0, stripped.stderr
+
+
+def test_every_main_in_the_package_starts_by_requiring_assertions():
+    # Walking the package covers a module added later without a list to keep.
+    checked = []
+    for info in pkgutil.iter_modules(research.discretisation_bound.__path__):
+        module = importlib.import_module(f"research.discretisation_bound.{info.name}")
+        if not hasattr(module, "main"):
+            continue
+        function = ast.parse(textwrap.dedent(inspect.getsource(module.main))).body[0]
+        assert isinstance(function, ast.FunctionDef)
+        docstring_lines = 1 if ast.get_docstring(function) is not None else 0
+        first_statement = function.body[docstring_lines]
+        assert ast.unparse(first_statement) == "cell.require_assertions()", info.name
+        checked.append(info.name)
+    assert {"prelims", "likelihood_strip", "prior_sums", "lattice_sums"} <= set(checked)
 
 
 class TestTheSixtyDigitLattice:

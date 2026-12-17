@@ -240,6 +240,7 @@ def state_rate() -> sympy.Expr:
 
 def main() -> None:
     """Check pages 1 to 4 and assert each claim."""
+    cell.require_assertions()
     departure = cell.departure_from_declared()
     print("=== Prelims: the cell, exact against the declared floats ===")
     constants = cell_constants()

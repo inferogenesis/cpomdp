@@ -15,12 +15,7 @@ float roundoff, and are accurate without being certified.
 Nothing in it is the bound. No module evaluates `δ_ref` or reports a warrant. The suite
 that does is written against this derivation's commit and emits `CERTIFIED`.
 
-Running a module is checking it: every claim it prints is asserted inside it. Those
-checks are `assert` statements, which `python -O` strips, so the package refuses to
-import there.
+A module with a `main` checks itself when it is run: every claim it prints is asserted
+inside it. Those checks are `assert` statements, which `python -O` strips, so each
+`main` refuses to run there. The other modules hold what the checks share.
 """
-
-if not __debug__:
-    raise RuntimeError(
-        "research.discretisation_bound checks by assert and cannot run under python -O"
-    )

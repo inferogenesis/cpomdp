@@ -40,6 +40,7 @@ __all__ = [
     "departure_from_declared",
     "observation_noise",
     "predictive_spread",
+    "require_assertions",
     "state_grid",
     "strip_half_width",
 ]
@@ -156,6 +157,23 @@ def state_grid(spread: float) -> "QuadratureGrid":
         upper=[threshold.RIDGE_MEAN + reach],
         counts=[threshold.DECLARED.state_nodes],
     )
+
+
+def require_assertions() -> None:
+    """Refuse to go on under `python -O`, which strips every `assert`.
+
+    The checks in this package are `assert` statements. Under `-O` a module's `main`
+    would print each claim and check none, so every `main` calls this first. Importing
+    a module needs no assertions and is not refused.
+
+    Raises:
+        RuntimeError: if Python is running with assertions off.
+    """
+    if not __debug__:
+        raise RuntimeError(
+            "the discretisation-bound checks are assert statements, which python -O"
+            " strips, so there is nothing to run"
+        )
 
 
 def departure_from_declared() -> float:

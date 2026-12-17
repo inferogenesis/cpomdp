@@ -542,6 +542,7 @@ def engine_departure(spread_index: int, readings: int = 5) -> dict[str, float]:
 
 def main() -> None:
     """Compare the rebuild with the float engine and assert they agree to roundoff."""
+    cell.require_assertions()
     assert cell.departure_from_declared() < 1e-15
     print("=== The sixty-digit rebuild against the float engine ===")
     for spread_index in (0, 7, len(cell.SPREADS) - 1):
