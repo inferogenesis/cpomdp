@@ -12,7 +12,7 @@ bound's is rounded down.
 import pytest
 import sympy
 
-from research.discretisation_bound import cell, lattice_sums, prior_tails
+from research.discretisation_bound import cell, lattice_sums, prior_tails, symbolic
 from research.discretisation_bound.symbolic import to_float
 
 
@@ -37,10 +37,38 @@ class TestTheRegroupingAndTheLemmas:
         )
         assert margin > 0
 
-    def test_an_envelope_that_does_not_decay_is_refused(self):
-        # Lemma 1 is about a falling envelope. A constant one has no tail sum.
+    def test_a_tiny_envelope_is_summed_to_the_end(self):
+        # The stopping rule is relative to the envelope's own integral. An absolute
+        # floor would stop a tail this small after one node.
         precise = lattice_sums.MP
-        with pytest.raises(ValueError, match="does not end"):
+        edge, step = precise.mpf(45), lattice_sums.to_precise(cell.STATE_STEP)
+        margin = prior_tails.lemma_one_margin(lattice_sums.standard_normal, edge, step)
+        integral = lattice_sums.upper_tail(edge)
+        node_sum = precise.fsum(
+            lattice_sums.standard_normal(edge + number * step)
+            for number in range(1, 4001)
+        )
+        assert margin > 0
+        assert abs(margin / (integral - step * node_sum) - 1) < precise.mpf(10) ** -40
+        assert precise.nstr(margin, 3) == "5.03e-443"
+
+    def test_an_envelope_that_rises_fails_the_lemma(self):
+        # Lemma 1 needs a falling envelope. This one peaks three steps past the edge.
+        precise = lattice_sums.MP
+        margin = prior_tails.lemma_one_margin(
+            lambda position: (
+                precise.mpf(10) ** -500 * precise.exp(-((position - 3) ** 2))
+            ),
+            precise.mpf(0),
+            precise.mpf(1),
+        )
+        assert margin < 0
+
+    def test_an_envelope_that_falls_too_slowly_is_reported_as_unsettled(self):
+        # 1/(1 + t^2) falls and its node sum converges, so the lemma holds for it.
+        # Summing node by node cannot reach sixty digits on it, and the check says so.
+        precise = lattice_sums.MP
+        with pytest.raises(ArithmeticError, match="not settled"):
             prior_tails.lemma_one_margin(
                 lambda position: precise.mpf(1) / (1 + position**2),
                 lattice_sums.to_precise(prior_tails.EDGE),
@@ -69,6 +97,24 @@ class TestPartATheFourPriorSideTails:
             assert all(
                 coefficient.is_negative for coefficient in bracket.all_coeffs()
             ), name
+
+    @pytest.mark.parametrize("name", prior_tails.ENVELOPES)
+    def test_each_envelope_is_even_in_the_position(self, name):
+        # Both tails use one envelope, so it has to bound the left tail as well.
+        point = sympy.Rational(25, 2)
+        spread = cell.LARGEST_SPREAD
+        right = prior_tails.envelope(name, point, spread)
+        assert prior_tails.envelope(name, -point, spread) == right
+        precise_envelope = prior_tails.precise_envelope(name, spread)
+        precise_point = lattice_sums.to_precise(point)
+        assert precise_envelope(-precise_point) == precise_envelope(precise_point)
+
+    def test_the_first_moment_envelope_at_the_left_edge(self):
+        # (mu* + 12 sigma) phi(12) at sigma = 0.7, as the page's |t| gives.
+        ratio = prior_tails.envelope(
+            "first_moment", -prior_tails.EDGE, cell.LARGEST_SPREAD
+        ) / symbolic.standard_normal(prior_tails.EDGE)
+        assert f"{to_float(ratio):.2f}" == "11.56"
 
     def test_the_second_moment_envelope_dominates_past_the_edge(self):
         assert prior_tails.envelope_domination_residual() == 0

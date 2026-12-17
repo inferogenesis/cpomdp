@@ -82,8 +82,11 @@ PAGE_EDGE_DISTANCES = {0: 12.0, 8: 11.5, 11: 10.6, 13: 9.57, 14: 8.93}
 ENVELOPES = ("mass", "first_moment", "second_moment")
 """The prior-side envelopes. The joint's is the mass's over `√(2π)`."""
 
-_LEMMA_ONE_NODES = 100_000
-"""The most nodes `lemma_one_margin` sums before it gives up on an envelope."""
+_LEMMA_ONE_FIRST_CHECK = 256
+"""The node at which `lemma_one_margin` first asks whether its sum has settled."""
+
+_LEMMA_ONE_NODES = _LEMMA_ONE_FIRST_CHECK * 2**9
+"""The most nodes `lemma_one_margin` sums, `131072`, which is its last check."""
 
 
 def regrouping_residual() -> sympy.Expr:
@@ -117,11 +120,12 @@ def envelope(name: str, point: sympy.Expr, spread: sympy.Expr) -> sympy.Expr:
         spread: the prior spread `σ`.
 
     Returns:
-        `φ(t)`, `(μ* + σt)φ(t)` or `4σ²t²φ(t)`.
+        `φ(t)`, `(μ* + σ|t|)φ(t)` or `4σ²t²φ(t)`. Each is even in `t`, so one
+        envelope serves both tails.
     """
     return {
         "mass": symbolic.standard_normal(point),
-        "first_moment": (cell.RIDGE_MEAN + spread * point)
+        "first_moment": (cell.RIDGE_MEAN + spread * sympy.Abs(point))
         * symbolic.standard_normal(point),
         "second_moment": 4 * spread**2 * point**2 * symbolic.standard_normal(point),
     }[name]
@@ -243,8 +247,10 @@ def precise_envelope(
     Returns:
         `E(t)` at an `mpmath` position.
     """
-    # The spread goes in as an argument, so no rational is printed as a float.
-    point, free_spread = sympy.symbols("t sigma", positive=True)
+    # The spread goes in as an argument, so no rational is printed as a float. The
+    # position is left real, since a positive symbol would drop the |t|.
+    point = sympy.Symbol("t", real=True)
+    free_spread = sympy.Symbol("sigma", positive=True)
     general = sympy.lambdify(
         (point, free_spread), envelope(name, point, free_spread), modules=MP
     )
@@ -259,8 +265,11 @@ def lemma_one_margin(
 ) -> mpmath.mpf:
     """`∫_edge^∞ E − step·Σ_{j≥1} E(edge + j·step)`, for one envelope.
 
-    The sum runs until the envelope is below `1e−400`, where a node adds nothing at
-    sixty digits. A Gaussian envelope gets there in a few thousand nodes.
+    The node sum stops where what is left cannot matter. Once the envelope falls for
+    good, the nodes past `x` add at most `∫_x^∞ E / step`. So the sum is checked at
+    256 nodes, then at each doubling, and ends when that integral is under `10^−70`
+    of the whole one. The rule is relative, so an envelope of any size is summed to
+    the same sixty digits.
 
     Args:
         envelope_at: the envelope `E` at a position, at the working precision.
@@ -271,21 +280,34 @@ def lemma_one_margin(
         The margin. Non-negative if Lemma 1 holds for this envelope.
 
     Raises:
-        ValueError: if the envelope has not fallen below `1e−400` within
-            `_LEMMA_ONE_NODES` nodes. Its tail sum does not end, so there is no
-            margin to report.
+        ArithmeticError: if the sum has not settled within `_LEMMA_ONE_NODES` nodes.
+            That is a limit of summing node by node. It says nothing about whether
+            Lemma 1 holds for the envelope.
     """
-    integral = MP.quad(envelope_at, [edge, edge + 2, edge + 8, edge + 40, MP.inf])
-    negligible = MP.mpf(10) ** -400
+    # mpmath's quadrature works to an absolute tolerance, so a small envelope is
+    # brought to order one before it is integrated and scaled back after.
+    scale = abs(envelope_at(edge)) or MP.mpf(1)
+
+    def integral_from(start: mpmath.mpf) -> mpmath.mpf:
+        return scale * MP.quad(
+            lambda position: envelope_at(position) / scale,
+            [start, start + 2, start + 8, start + 40, MP.inf],
+        )
+
+    integral = integral_from(edge)
+    negligible = MP.mpf(10) ** -(lattice_sums.DIGITS + 10) * abs(integral)
     total = MP.mpf(0)
+    next_check = _LEMMA_ONE_FIRST_CHECK
     for index in range(1, _LEMMA_ONE_NODES + 1):
-        value = envelope_at(edge + index * step)
-        total += value
-        if value < negligible:
-            return integral - step * total
-    raise ValueError(
-        f"the envelope is still {MP.nstr(value, 3)} after {_LEMMA_ONE_NODES} nodes,"
-        " so its tail sum does not end"
+        position = edge + index * step
+        total += envelope_at(position)
+        if index == next_check:
+            if abs(integral_from(position)) <= negligible:
+                return integral - step * total
+            next_check *= 2
+    raise ArithmeticError(
+        f"the node sum has not settled after {_LEMMA_ONE_NODES} nodes. The envelope"
+        " falls too slowly for a node-by-node sum to reach the working precision"
     )
 
 
