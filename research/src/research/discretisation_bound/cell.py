@@ -101,9 +101,10 @@ compared with it and none is derived from it.
 """
 
 MEASURED_BOX_DEFICIT = 1.1e-11
-"""One minus the mass of `p*` the observation box caught at `σ = 0.7`, as measured.
+"""One minus the mass of `p*` the observation box caught at worst, as measured.
 
-From the same RESULT of 2026-09-11.
+From the same RESULT of 2026-09-11, which gives it for the whole sweep and names no
+spread. The notes take it at `σ = 0.7`.
 """
 
 STATE_HALF_WIDTH = sympy.Rational(threshold.DECLARED.state_half_width)

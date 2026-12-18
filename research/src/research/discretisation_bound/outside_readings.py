@@ -629,7 +629,7 @@ def single_split_ratios() -> dict[str, SplitRatio]:
     Gaussian spread, so the reading is `N(μ*, σ² + R_L)`.
 
     Returns:
-        For each way, the best `L` on a grid of `0.005` from 1 to 20, and the bound
+        For each way, the best `L` on a grid of `0.005` from 1 to 19.995, and the bound
         there over the quadrature's `P_out`.
     """
     last_index = len(cell.SPREADS) - 1

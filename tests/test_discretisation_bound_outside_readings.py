@@ -181,6 +181,13 @@ class TestPartDTheNumbers:
         ]
         assert f"{min(ratios):.3f}" == "1.093"
         assert f"{max(ratios):.3f}" == "7.092"
+        # "At small sigma the bound sits within 10% of the truth" holds at one spread.
+        within_ten_percent = [
+            index // 2 for index, ratio in enumerate(ratios) if ratio <= 1.1
+        ]
+        assert set(within_ten_percent) == {0}
+        assert f"{ratios[2]:.3f}" == "1.134"
+        assert f"{ratios[12]:.2f}" == "1.99"
         assert ratios.index(min(ratios)) // 2 == 0
         assert ratios.index(max(ratios)) // 2 == LAST_INDEX
 
