@@ -1743,3 +1743,7 @@ gap is for step 2, which the notes have not reached.
    times at `L = 5.8`. So the page's figure is the second construction at `L = 5.8`,
    and "essentially the one-shell case" undersells the first by two decades. Either
    way the shells are worth it.
+7. **"At small `σ` … the bound sits within 10% of the truth."** That holds at the
+   smallest spread only, where the bound is 1.093 times the quadrature. It is 1.134
+   times at `σ = 0.0071` and 1.99 times at `σ = 0.042`, the second row of the page's
+   own table. This item was found in review of the pull request, on 2026-12-18.
