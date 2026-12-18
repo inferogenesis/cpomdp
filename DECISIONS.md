@@ -6059,9 +6059,10 @@ The rest of the work was process.
 - The other rounds asked for guards against a negative spread, a negative index or a
   NaN, for `Raises:` sections, and for changes of wording. Each round found the next
   unguarded function.
-- With every step written, Part 2's check code is about 5,100 lines, with about 1,900
-  lines of tests. Part 1's is about 2,200 lines in all. About one in seven of Part 2's
-  tests asserts only that a bad input is refused.
+- Counting steps 1.7 and 1.8, which were written and not yet merged when I stopped,
+  Part 2's check code is about 5,100 lines, with about 1,900 lines of tests. Part 1's
+  was about 2,400 lines in all as it landed. About one in seven of Part 2's tests
+  asserts only that a bad input is refused.
 
 ### Why that defeated the purpose
 
@@ -6081,17 +6082,19 @@ not written down who the code was for, so neither had a reason to stop.
 ### What changed
 
 I stated the purpose, as the Decision has it. The write-up gains the claim-to-check
-table. Findings that do not touch the mathematics or its numbers are declined, from the
-last round of #247 on. The three chunks still to land, steps 1.7 and 1.8 and the
-certified values for Lemma 3, go in as two pull requests.
+table, which lands with its test in the pull request for step 1.8. Neither is in the
+tree at this record. Findings that do not touch the mathematics or its numbers are
+declined, from the last round of #247 on. The three chunks still to land, steps 1.7 and
+1.8 and the certified values for Lemma 3, go in as two pull requests.
 
 ### Consequences
 
-- The checks for steps 1.5 to 1.8 are larger than this decision would have made them.
-  They stay as they are, guards included, because removing them is more churn and
-  proves nothing new.
+- The checks for steps 1.5 to 1.8 were all written before this decision, and are larger
+  than it would have made them. They stay as written, guards included: steps 1.5 and
+  1.6 as merged, and steps 1.7 and 1.8 as they land. Removing the guards is more churn
+  and proves nothing new.
 - A check function can be handed an input that makes its answer meaningless, and may
-  not say so. I accept that. Each module's `main` asserts the declared cell before it
-  prints anything, and `main` is what a reviewer runs.
+  not say so. I accept that. Each module's `main` asserts the declared cell, and `main`
+  is what a reviewer runs.
 - A derivation's checks are sized by its claims. If the code for a part is growing past
   the part before it, that is a reason to stop and ask what the reviewer needs.
