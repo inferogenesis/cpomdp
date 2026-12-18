@@ -25,10 +25,12 @@ What is checked, in the notes' order:
    gap-filling argument. `D5`'s logarithm and its bound. The lemma itself, on a grid
    over the rectangle.
 
-Everything numerical here is float quadrature on a grid over `Ω`, which corroborates
-and does not prove. The proof is the notes' argument plus the certified values of `V`,
-which `pull_variance` computes with ball arithmetic. The sizes `M_Ω` and `M_edge` and
-the numbers that follow from them are parts E and F, which the scan stops short of.
+The lemma's checks over `Ω` are float quadrature on a grid, which corroborates and does
+not prove. `remainder_margin` and `error_formula_margin` test the error formula at sixty
+digits, and Part B's order and root are found at thirty, so they are accurate and not
+certified. The proof is the notes' argument plus the certified values of `V`, which
+`pull_variance` computes with ball arithmetic. The sizes `M_Ω` and `M_edge` and the
+numbers that follow from them are parts E and F, which the scan stops short of.
 """
 
 import dataclasses

@@ -15,7 +15,7 @@ WRITE_UP = (
 EVIDENCE = {
     "exact",
     "certified",
-    "sixty-digit",
+    "high-precision",
     "quadrature",
     "float",
     "sampled",
