@@ -27,6 +27,7 @@ __all__ = [
     "CURVATURE",
     "GAP_BAR",
     "LARGEST_SPREAD",
+    "MEASURED_ERROR",
     "OBSERVATION_HALF_WIDTH",
     "OBSERVATION_STEP",
     "PLUG_IN_NOISE",
@@ -41,6 +42,8 @@ __all__ = [
     "observation_noise",
     "predictive_spread",
     "require_assertions",
+    "require_positive",
+    "require_spread_index",
     "state_grid",
     "strip_half_width",
 ]
@@ -88,6 +91,13 @@ LARGEST_SPREAD = SPREADS[-1]
 
 GAP_BAR = sympy.Float(operating_point.THRESHOLD, 30) / operating_point.K_MIN
 """`T / k_min`, the most `δ_ref` may be for D1 and D2 to be tests."""
+
+MEASURED_ERROR = 1.8e-12
+"""The engine's measured discretisation error at `σ = 0.7`, in nats.
+
+From the RESULT of 2026-09-11 in `research/gate_d4_registration.md`. The bounds are
+compared with it and none is derived from it.
+"""
 
 STATE_HALF_WIDTH = sympy.Rational(threshold.DECLARED.state_half_width)
 """The state box's half-width in prior spreads, 12."""
@@ -173,6 +183,53 @@ def require_assertions() -> None:
         raise RuntimeError(
             "the discretisation-bound checks are assert statements, which python -O"
             " strips, so there is nothing to run"
+        )
+
+
+def require_positive(quantity: sympy.Expr | float, name: str) -> None:
+    """Refuse a quantity the derivation takes as positive, when it is not.
+
+    The bounds are written for a positive spread, edge distance and split. Some of
+    them change value when its sign flips and some divide by it, so a zero or a
+    negative one would come back as a number that bounds nothing.
+
+    Args:
+        quantity: the value. A SymPy expression with a free symbol in it passes
+            unless it is known not to be positive, because the symbolic identities
+            are stated with one.
+        name: what the quantity is, for the message.
+
+    Raises:
+        ValueError: if `quantity` is a number that is not positive and finite. That
+            takes in zero, a negative, an infinity and NaN, as a float or in SymPy.
+    """
+    if isinstance(quantity, sympy.Basic):
+        positive_number = quantity.is_positive and quantity.is_finite
+        refused = quantity.is_positive is False or (
+            quantity.is_number and not positive_number
+        )
+    else:
+        refused = not 0 < quantity < float("inf")
+    if refused:
+        raise ValueError(f"{name} has to be positive, and it is {quantity}")
+
+
+def require_spread_index(spread_index: int) -> None:
+    """Refuse an index that is not one of the declared spreads'.
+
+    Python reads a negative index as counting from the end, so `-1` would return the
+    largest spread's figures without a word.
+
+    Args:
+        spread_index: which declared spread, from 0.
+
+    Raises:
+        IndexError: if `spread_index` is negative or past the last declared spread.
+    """
+    if not 0 <= spread_index < len(SPREADS):
+        raise IndexError(
+            f"spread_index is {spread_index}, and the declared spreads run from 0 to"
+            f" {len(SPREADS) - 1}"
         )
 
 

@@ -103,6 +103,15 @@ class TestTheSixtyDigitLattice:
         with pytest.raises(TypeError, match="exact"):
             lattice_sums.to_precise(sympy.Symbol("x"))
 
+    @pytest.mark.parametrize("spread_index", [-1, len(cell.SPREADS)])
+    def test_an_index_outside_the_declared_spreads_is_refused(self, spread_index):
+        # Every check that takes an index turns it into a spread here. Python would
+        # read -1 as the last spread and answer for the wrong one.
+        with pytest.raises(IndexError, match="declared spreads"):
+            lattice_sums.precise_spread(spread_index)
+        with pytest.raises(IndexError, match="declared spreads"):
+            lattice_sums.engine_departure(spread_index)
+
     def test_the_engine_comparison_needs_two_readings(self):
         with pytest.raises(ValueError, match="at least two"):
             lattice_sums.engine_departure(0, readings=1)

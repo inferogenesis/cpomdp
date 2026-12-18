@@ -23,8 +23,7 @@ What is checked, in the notes' order:
 6. **Part C, where the plug-in posterior sits.** `n* = (12s_p − 9σ)/√2`, falling in
    `σ`, and moved by less than `1e−27` by Part B's pins.
 
-Parts D to F, on the two sums centred on the plug-in posterior, are not checked
-here.
+`posterior_tails` takes Parts D to F, the two sums centred on the plug-in posterior.
 """
 
 import collections.abc
@@ -123,7 +122,11 @@ def envelope(name: str, point: sympy.Expr, spread: sympy.Expr) -> sympy.Expr:
     Returns:
         `φ(t)`, `(μ* + σ|t|)φ(t)` or `4σ²t²φ(t)`. Each is even in `t`, so one
         envelope serves both tails.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive(spread, "the prior spread")
     return {
         "mass": symbolic.standard_normal(point),
         "first_moment": (cell.RIDGE_MEAN + spread * sympy.Abs(point))
@@ -247,7 +250,11 @@ def precise_envelope(
 
     Returns:
         `E(t)` at an `mpmath` position.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive(spread, "the prior spread")
     # The spread goes in as an argument, so no rational is printed as a float. The
     # position is left real, since a positive symbol would drop the |t|.
     point = sympy.Symbol("t", real=True)
@@ -329,7 +336,11 @@ def tail_bounds(spread: sympy.Expr) -> dict[str, sympy.Expr]:
 
     Returns:
         The bounds for `m_π`, `Σxπ`, `Σ(x − μ̂)²π` and `Σf_y`, exact.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive(spread, "the prior spread")
     edge_density = symbolic.standard_normal(EDGE)  # φ(12)
     mass = 2 * edge_density * (1 / EDGE + PRIOR_HALF_STEP)
     return {
@@ -425,7 +436,11 @@ def pin_bounds(spread: sympy.Expr) -> dict[str, sympy.Expr]:
 
     Returns:
         Bounds on `|μ̂ − μ*|`, `|ŝ²/σ² − 1|`, `|R̂ − R̄|`, `|μ̂ + μ*|` and `|K/K* − 1|`.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive(spread, "the prior spread")
     tails = tail_bounds(spread)
     mass_error, first_error = tails["mass"], tails["first_moment"]
     mean_pin = (first_error + cell.RIDGE_MEAN * mass_error) / (1 - mass_error)
@@ -456,7 +471,11 @@ def edge_distance(spread: sympy.Expr) -> sympy.Expr:
 
     Returns:
         `n*`.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive(spread, "the prior spread")
     return (
         EDGE * cell.predictive_spread(spread) - cell.OBSERVATION_HALF_WIDTH * spread
     ) / sympy.sqrt(2)
@@ -507,7 +526,11 @@ def edge_distance_move(spread: sympy.Expr) -> mpmath.mpf:
 
     Returns:
         The largest `|n − n*|` over the four corners.
+
+    Raises:
+        ValueError: if `spread` is zero or negative.
     """
+    cell.require_positive(spread, "the prior spread")
     pins = {
         name: lattice_sums.to_precise(value)
         for name, value in pin_bounds(spread).items()
@@ -539,7 +562,11 @@ def prior_margins(spread_index: int) -> dict[str, float]:
     Returns:
         The margins of the three prior tails and of the pins on `μ̂`, `ŝ²`, `R̂` and
         `K`, by name. None is negative if every bound holds.
+
+    Raises:
+        IndexError: if `spread_index` is not one of the declared spreads'.
     """
+    cell.require_spread_index(spread_index)
     exact = cell.SPREADS[spread_index]
     spread = lattice_sums.precise_spread(spread_index)
     sums = lattice_sums.rebuild_prior_sums(spread)

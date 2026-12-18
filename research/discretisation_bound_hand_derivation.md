@@ -1612,3 +1612,69 @@ do not use (d). The lattice has `ŝ²/σ² − 1 = −5.165e−31`.
    table in Part F of the notes repeats `4.5e−32` and `1.1e−30`.
 2. **Part C's table rounds `n` up twice.** 12.0 is 11.968 and 11.5 is 11.485. `n` is
    used as a lower bound, so the safe figures are 11.96 and 11.48.
+
+## RESULT 2026-12-16: step 1.6 checked, parts D to F
+
+`research/src/research/discretisation_bound/posterior_tails.py`, run with
+
+```text
+uv run --no-sync python -m research.discretisation_bound.posterior_tails
+```
+
+and asserted from `tests/test_discretisation_bound_posterior_tails.py`. The module
+asserts every claim it prints. Nothing reports a warrant.
+
+**Part D.** The cross envelope's slope is as the notes write it, in SymPy, and Lemma 1
+holds on it at sixty digits, at every spread's own edge and step. Every row of the `G`
+table holds on a float grid over `τ ∈ [−40, 40]` and the observation box, at all
+fifteen spreads. The rows total `182.98 + 1.94τ²`, under the envelope's `183 + 2τ²`.
+
+**The three sums that depend on the reading sit under their bounds at sixty digits.**
+They are compared at the spreads `0.005`, `0.0592`, `0.3455` and `0.7`, at readings on
+both box edges and at the centre. At `σ = 0.7`:
+
+| Sum | Lattice error | Bound |
+| --- | --- | --- |
+| `Σf_y`, low box edge | `−4.80e−36` | `1.55558e−33` |
+| `m_Q`, low box edge | `−2.044e−19` | `4.43992e−19` |
+| cross sum, low box edge | `−7.83e−18` | `1.52965e−16` |
+
+The nearest box edge sits `3.7e−30` posterior widths further from `m_q` than `n*`, so
+`n*` is a lower bound on the lattice. The grid's `v_q` is under `σ²` at each of those
+spreads.
+
+**Part E.** The floor lies under `p*(y)` at five readings across the box at every
+spread. `|ε_J|` is at most 0.0095, at `σ = 0.7`, which is under the half the notes
+ask of it before step 2 takes a logarithm.
+
+**The state grid totalled, recomputed.** At `σ = 0.7`, with each tail rounded up:
+
+| Sum | Route B | Tail | Total |
+| --- | --- | --- | --- |
+| `m_π` | `< 10^{−409}` | `3.9e−33` | `3.9e−33` |
+| `Σxπ` | `< 10^{−408}` | `4.6e−32` | `4.6e−32` |
+| `Σ(x − μ̂)²π` | `< 10^{−407}` | `1.2e−30` | `1.2e−30` |
+| `Σf_y` | `< 10^{−409}` | `1.6e−33` | `1.6e−33` |
+| `m_Q` | `< 10^{−407}` | `4.5e−19` | `4.5e−19` |
+| cross sum | `< 10^{−404}` | `1.6e−16` | `1.6e−16` |
+
+The headline is `1.6e−16`, which is 4.1 decades under the measured `1.8e−12` and 11.6
+under the bar.
+
+None of this is `δ_ref`. It closes the state grid. The observation grid is steps 1.7
+and 1.8.
+
+## CLARIFICATION 2026-12-16: what the run corrects in step 1.6, parts D to F
+
+1. **Part D, row G5.** `18/s_p ≤ 12.73` holds, and `12.73² = 162.05`. The 162 is right
+   through `(18/s_p)² = 324/s_p² ≤ 162`.
+2. **Part D's three tail figures round down.** `4.4e−19` is `4.43992e−19`, `1.5e−16`
+   is `1.52965e−16` and `2.7e−30` is `2.72159e−30`. So the step's headline is
+   `1.6e−16`. Four decades and eleven both stand.
+3. **"`σ = 0.35`" is the thirteenth spread, `0.3455`.** The cross tails' `1.4e−21` and
+   `|ε_J| ≤ 7e−11` hold there. At `0.35` itself they are `1.66e−21` and `8.03e−11`.
+4. **Part E rounds a floor up.** The prior mass within one `σ` is `0.682689`, so
+   `0.6826` is the safe figure for 0.683. The floor is `1.64845e−31`, so `1.64e−31`
+   is the safe figure for `1.65e−31`. `|ε_J| ≤ 0.0094` is `0.00944`, safe at `0.0095`.
+5. **The symbol table's `ε_J`** reads "the relative error of `m_J`, −1". Part E uses
+   it as `m_J/p* − 1`.

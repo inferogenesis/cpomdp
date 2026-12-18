@@ -168,6 +168,57 @@ class TestPartATheFourPriorSideTails:
         assert ratios == {"2.26029e-30"}
 
 
+class TestASpreadThatIsNotPositive:
+    # Several bounds change value when the spread's sign flips, so a negative spread
+    # gives a smaller number that bounds nothing.
+    @pytest.mark.parametrize("spread", [sympy.Integer(0), sympy.Rational(-7, 10)])
+    def test_it_is_refused_wherever_a_bound_is_built(self, spread):
+        point = sympy.Integer(12)
+        for build in (
+            lambda: prior_tails.envelope("first_moment", point, spread),
+            lambda: prior_tails.precise_envelope("first_moment", spread),
+            lambda: prior_tails.tail_bounds(spread),
+            lambda: prior_tails.pin_bounds(spread),
+            lambda: prior_tails.edge_distance(spread),
+            lambda: prior_tails.edge_distance_move(spread),
+        ):
+            with pytest.raises(ValueError, match="positive"):
+                build()
+
+    def test_a_symbol_of_unknown_sign_passes(self):
+        cell.require_positive(sympy.Symbol("sigma"), "the prior spread")
+
+    @pytest.mark.parametrize(
+        "quantity",
+        [
+            0.0,
+            -0.7,
+            float("nan"),
+            float("inf"),
+            sympy.Integer(0),
+            sympy.Rational(-7, 10),
+            sympy.nan,
+            sympy.Float("nan"),
+            sympy.oo,
+            sympy.Symbol("s", negative=True),
+        ],
+    )
+    def test_the_guard_refuses_a_number_that_is_not_positive_and_finite(self, quantity):
+        with pytest.raises(ValueError, match="the split L has to be positive"):
+            cell.require_positive(quantity, "the split L")
+
+    @pytest.mark.parametrize(
+        "quantity",
+        [0.7, sympy.Rational(7, 10), sympy.sqrt(2), sympy.Symbol("s", positive=True)],
+    )
+    def test_the_guard_passes_a_positive_number_or_symbol(self, quantity):
+        cell.require_positive(quantity, "the split L")
+
+    def test_a_nan_spread_does_not_reach_a_bound(self):
+        with pytest.raises(ValueError, match="positive"):
+            prior_tails.tail_bounds(sympy.nan)
+
+
 class TestPartBTheGridPriorMoments:
     def test_the_four_rearrangements(self):
         assert prior_tails.mean_offset_residual() == 0
@@ -226,6 +277,12 @@ class TestPartCWhereThePlugInPosteriorSits:
 
 
 class TestAgainstThePriorSumsAtSixtyDigits:
+    @pytest.mark.parametrize("spread_index", [-1, len(cell.SPREADS)])
+    def test_an_index_outside_the_declared_spreads_is_refused(self, spread_index):
+        # Python would read -1 as the last spread and answer for the wrong one.
+        with pytest.raises(IndexError, match="declared spreads"):
+            prior_tails.prior_margins(spread_index)
+
     def test_the_table_at_the_largest_spread(self):
         # Lattice error beside bound, as the RESULT tabulates them.
         precise = lattice_sums.MP
