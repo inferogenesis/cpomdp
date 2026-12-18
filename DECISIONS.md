@@ -6001,3 +6001,97 @@ the slow gates.
 - Ball arithmetic is used for this one lemma. Everything else in the derivation's checks
   is SymPy, floats, or sixty-digit `mpmath` sums that are accurate without being
   certified, and each check says which it is.
+
+## ADR-096 — a derivation's checks are written, and reviewed, for the reader who asks how I know
+
+**Date:** 2026-12-18
+**Status:** Accepted
+**Phase:** v0.5.2 (GATE-D4 research)
+**Scope:** the research package. I plan to break it out into a fork of its own at the
+next cpomdp release, and this record goes with it. That move is not this decision.
+
+### Decision
+
+The check code for a hand derivation has one reader. They read the derivation, stop at a
+line and ask how I know it is true. Then they look at the code to check. The code is
+written for that reader and reviewed for that reader, and for nothing else.
+
+- **Each claim has a check, and the write-up says where.** It carries a table from each
+  claim to the function that checks it. A test fails if a row names a function that does
+  not exist.
+- **Each check says what kind of evidence it is.** An exact identity in SymPy proves its
+  line. A sixty-digit sum is accurate and not certified. A float check on a grid
+  corroborates. A certified interval is a proof at the points it covers. Where no code
+  can check an argument, the write-up says the hand argument stands alone.
+- **The check modules are scripts for one derivation.** They run on the declared cell.
+  They are not a library, and they take no new input validation, refusal tests or
+  `Raises:` sections for inputs the derivation never uses.
+- **Review is for the mathematics and its numbers.** A finding counts when a claim has no
+  check, when a check does not test what the claim says, when a number in the write-up
+  has no assertion, or when the code computes something wrong on the inputs the
+  derivation uses. Anything else is declined in one reply. That holds for a human
+  reviewer and for an automated one.
+- **A step of a derivation lands as one pull request**, with its dated RESULT and
+  CLARIFICATION.
+
+### What I tried first
+
+Part 2 of the discretisation-bound derivation, steps 1.5 to 1.8, was the trial. I wrote
+the derivation by hand. Claude Fable 5.2 typed it up, wrote the check code and ran the
+pull requests. An automated Claude review read every push. I set three rules: split the
+work into review-sized pull requests, apply every blocker and every nit the implementer
+agreed with, and come to me with the ones it did not.
+
+The derivation was checked on the first day, and it holds. The dated CLARIFICATION
+entries in `research/discretisation_bound_hand_derivation.md` list what the run corrects
+in the scan, step by step as each step's checks land. They are rounding, labels and
+citations, and none changes a conclusion.
+
+The rest of the work was process.
+
+- The work was planned as a stack of nine pull requests.
+- The four that carried check code, #244 to #247, took 20 review rounds between them: 7,
+  3, 4 and 6.
+- No round found an error in the derivation.
+- A few rounds improved a check. One found a table column whose figures had no
+  assertion. One found Lemma 1 run at a single spread where the write-up said all
+  fifteen. One found an envelope written without the page's `|t|`.
+- The other rounds asked for guards against a negative spread, a negative index or a
+  NaN, for `Raises:` sections, and for changes of wording. Each round found the next
+  unguarded function.
+- With every step written, Part 2's check code is about 5,100 lines, with about 1,900
+  lines of tests. Part 1's is about 2,200 lines in all. About one in seven of Part 2's
+  tests asserts only that a bad input is refused.
+
+### Why that defeated the purpose
+
+The check code exists so that a reviewer can verify a finding of mine in a reasonable
+time. A reviewer cannot read seven thousand lines in that time, and guards for inputs
+the derivation never uses stand between them and the line they came to check.
+
+The process also took too much of my own effort to review. Every round that ended in a
+disagreement came to me, and most of those were about input handling.
+
+My reading of why it did not converge is this. An implementer told to apply what it
+agrees with will agree with nearly anything that can be defended, and a guard can always
+be defended. A reviewer asked for blockers on a public function can always find an input
+nobody guarded. Each is reasonable alone, and together they add code with no end. I had
+not written down who the code was for, so neither had a reason to stop.
+
+### What changed
+
+I stated the purpose, as the Decision has it. The write-up gains the claim-to-check
+table. Findings that do not touch the mathematics or its numbers are declined, from the
+last round of #247 on. The three chunks still to land, steps 1.7 and 1.8 and the
+certified values for Lemma 3, go in as two pull requests.
+
+### Consequences
+
+- The checks for steps 1.5 to 1.8 are larger than this decision would have made them.
+  They stay as they are, guards included, because removing them is more churn and
+  proves nothing new.
+- A check function can be handed an input that makes its answer meaningless, and may
+  not say so. I accept that. Each module's `main` asserts the declared cell before it
+  prints anything, and `main` is what a reviewer runs.
+- A derivation's checks are sized by its claims. If the code for a part is growing past
+  the part before it, that is a reason to stop and ask what the reviewer needs.
