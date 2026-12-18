@@ -1678,3 +1678,72 @@ and 1.8.
    is the safe figure for `1.65e−31`. `|ε_J| ≤ 0.0094` is `0.00944`, safe at `0.0095`.
 5. **The symbol table's `ε_J`** reads "the relative error of `m_J`, −1". Part E uses
    it as `m_J/p* − 1`.
+
+## RESULT 2026-12-16: step 1.7 checked
+
+`research/src/research/discretisation_bound/outside_readings.py`, run with
+
+```text
+uv run --no-sync python -m research.discretisation_bound.outside_readings
+```
+
+and asserted from `tests/test_discretisation_bound_outside_readings.py`. The module
+asserts every claim it prints. Nothing reports a warrant.
+
+**Every identity in the step holds in SymPy.** That covers the `m_j` expansion, the
+conditional second moment and the integral past the last shell. The tail moments Part B
+uses are step 1.6's `L2b` and `L2c`. One inequality is checked as an identity with a
+remainder that is non-negative by inspection: `R(x) ≤ 3 + 0.2σ²t²`, with remainder
+`0.1(μ* − σt)²`. Part B's three claims about one state, which are the noise cap, the
+event inclusion and the squared distance, hold on 16,000 seeded samples at four
+spreads.
+
+**The shell bound sits above the quadrature at all fifteen spreads**, by a factor of
+1.093 at `σ = 0.005` rising to 7.092 at `σ = 0.7`. `P_out` integrated over states first
+and over readings first agrees to nine figures, `1.070824e−11` at `σ = 0.7`. The page's
+"true" column reproduces to the figures shown. The bounds, each rounded up:
+
+| `σ` | `P_out ≤` | `M₂ ≤` |
+| --- | --- | --- |
+| 0.005 | `2.48e−19` | `4.11e−17` |
+| 0.042 | `5.21e−19` | `8.65e−17` |
+| 0.120 | `4.74e−18` | `7.94e−16` |
+| 0.243 | `4.81e−16` | `8.29e−14` |
+| 0.492 | `1.32e−12` | `2.50e−10` |
+| 0.7 | `7.59e−11` | `1.63e−8` |
+
+Shell 17 is the largest term at `σ = 0.7`, and its five figures on page 36 reproduce.
+
+**The dropped integral is the measured field.** `∫_out p*·KL` at `σ = 0.7` is
+`1.910e−12`, against the `1.8e−12` measured. All but `1e−17` of it is above the box,
+where `KL` at the edge is 0.18 nats.
+
+None of this is `δ_ref`. `P_out` and `M₂` bound what the box drops. How they enter the
+gap is for step 2, which the notes have not reached.
+
+## CLARIFICATION 2026-12-16: what the run corrects in step 1.7
+
+1. **Part B cites L2b twice.** The second moment is the equality in L2c.
+2. **"Below `σ = 0.35` it is `ℓ_J = 40` with 160 shells"** needs `σ < 0.3266`. The
+   thirteenth spread, `0.3455`, which the page writes as 0.35, has 151 shells and
+   `ℓ_J = 37.75`. The table follows the rule.
+3. **Seven of Part D's twelve bound figures round down.** They are `2.47e−19`,
+   `4.10e−17`, `7.93e−16`, `8.28e−14`, `1.31e−12`, `2.49e−10` and `1.62e−8`. The table
+   in the RESULT above has them rounded up.
+4. **"`P_out ≥ 1.1e−11`" holds of the bound.** The quadrature gives
+   `P_out = 1.0708e−11`, a little under `1.1e−11`, which is the measured deficit
+   rounded. The line holds of the bound, `7.59e−11`. In the same way shell 17's
+   `1.14e−11` is its term in the bound. Its own share of `P_out` is `1.60e−12`.
+5. **"About `10⁸` times more."** The ratio of `P_out` to one Gaussian's tail is
+   `4.7 × 10⁷`.
+6. **The single split's "4500 times".** One shell of Part C's formula, with the worst
+   offset and the worst noise for every inside state, is `3.6 × 10⁵` times the
+   quadrature at its best split, `L = 4.8`. Capping only the noise and keeping the
+   offset's own Gaussian spread is 4178 times at its best, `L = 5.685`, and 4500.0
+   times at `L = 5.8`. So the page's figure is the second construction at `L = 5.8`,
+   and "essentially the one-shell case" undersells the first by two decades. Either
+   way the shells are worth it.
+7. **"At small `σ` … the bound sits within 10% of the truth."** That holds at the
+   smallest spread only, where the bound is 1.093 times the quadrature. It is 1.134
+   times at `σ = 0.0071` and 1.99 times at `σ = 0.042`, the second row of the page's
+   own table. This item was found in review of the pull request, on 2026-12-18.
