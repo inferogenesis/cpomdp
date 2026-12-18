@@ -3,7 +3,7 @@
 Lemma 3's proof by exhaustion rests on ball-arithmetic enclosures of the pull's
 posterior variance at 10,047 readings. The whole grid is over the suite's slow
 threshold, so it runs with the slow gates. The largest spread, where the largest value
-sits, runs with the fast tests.
+sits, and the smallest run with the fast tests.
 """
 
 import itertools

@@ -1810,8 +1810,8 @@ uv run --no-sync python -m research.discretisation_bound.pull_variance
 
 and asserted from `tests/test_discretisation_bound_pull_variance.py`. The module asserts
 every claim it prints. Nothing reports a warrant. The run over all fifteen spreads is
-marked slow, and the largest spread, which holds the largest value, runs with the fast
-tests.
+marked slow. The largest spread, which holds the largest value, and the smallest run
+with the fast tests.
 
 **A third kind of number.** The entries above used sixty-digit sums and floats.
 `pull_variance` encloses `V` in balls, with Arb's rigorous integrator through
@@ -1855,12 +1855,13 @@ runs it.
 
 The kinds of evidence, strongest first:
 
-- **exact**: a SymPy identity, or arithmetic on exact numbers. It proves the line as
-  written. Where the line gives a decimal, the function returns the exact number
-  the decimal is compared with.
+- **exact**: a SymPy identity, or arithmetic on rationals. No digit is evaluated, and
+  it proves the line as written.
 - **certified**: ball arithmetic. The interval it returns contains the true value.
-- **high-precision**: a sum, a closed form or a root evaluated to many more digits
-  than the line states, sixty for the lattice sums. Accurate, and not certified.
+- **high-precision**: a number evaluated to many more digits than the line states and
+  then compared with the line's figure. SymPy holds a closed form exactly until that
+  last step. A lattice sum is summed at sixty digits and a root is found at thirty.
+  Accurate, and not certified.
 - **quadrature**: adaptive numerical integration. Accurate, and not certified.
 - **float**: float arithmetic on a grid or at chosen points. It supports the line where
   it was tried and proves nothing between.
@@ -1887,10 +1888,10 @@ Steps 1.1 to 1.4 have no table yet. Their checks are `prelims`, `likelihood_stri
 | Step 4 | The two identities for `y − m_q` and `m_q − μ*` | `cross_sum.mean_identity_residuals` | exact |
 | Step 4 | `K ≤ 2σ²/(1 + 2σ²)` and `1/v_q ≤ (2 + σ²)/σ²`, given `ŝ²` and `R̂` in range | `cross_sum.gain_cap_residual`, `cross_sum.precision_cap_residual` | exact |
 | Step 4 | The ranges of `μ̂`, `ŝ²`, `K`, `v_q` and `m_q` hold on the engine | `cross_sum.engine_row_slacks` | float |
-| Step 4 | B1 to B5 as formulas | `cross_sum.piece_bounds` | exact |
+| Step 4 | B1 to B5 as formulas | `cross_sum.piece_bounds` | high-precision |
 | Step 4 | Each `B_k` bounds its line integral on every line in the strip | `cross_sum.piece_integral_ratios` | float |
 | Step 4 | The growth factor is at most `e^{a²/σ² + a²/2}` | `cross_sum.growth_exponent` | exact |
-| Step 5 | `M` and the Route B bound built from it | `cross_sum.line_integral_bound`, `cross_sum.log_error_bound` | exact |
+| Step 5 | `M` and the Route B bound built from it | `cross_sum.line_integral_bound`, `cross_sum.log_error_bound` | high-precision |
 | Step 5 | Trefethen and Weideman's theorem itself | | none |
 | Step 5 | Every figure in the table, and which round the unsafe way | `cross_sum.table_column`, `cross_sum.unsafe_page_figures` | high-precision |
 | Step 5 | The two columns cover all 15 spreads, and `σ = 0.7` is the worst | `cross_sum.covering_scan` | float |
@@ -1909,25 +1910,25 @@ Steps 1.1 to 1.4 have no table yet. Their checks are `prelims`, `likelihood_stri
 | Part A | Each envelope's derivative is as written, and negative past the edge | `prior_tails.envelope_slope_residuals`, `prior_tails.slope_brackets_past_edge` | exact |
 | Part A | Row (c)'s envelope lies above its integrand past the edge | `prior_tails.envelope_domination_residual` | exact |
 | Part A | Rows (a), (b) and the joint's envelopes lie above their integrands | | none |
-| Part A | The four tail bounds | `prior_tails.tail_bounds` | exact |
+| Part A | The four tail bounds | `prior_tails.tail_bounds` | high-precision |
 | Part A | Each bound sits above the lattice's own error | `prior_tails.prior_margins` | high-precision |
 | Part B | The rearrangements for `μ̂ − μ*` and `ŝ²/σ² − 1` | `prior_tails.mean_offset_residual`, `prior_tails.variance_ratio_residual` | exact |
 | Part B | The identities for `R̂ − R̄` and `K/K*` | `prior_tails.frozen_noise_residual`, `prior_tails.gain_ratio_residual` | exact |
-| Part B | The pins on `μ̂`, `ŝ²`, `R̂` and `K` | `prior_tails.pin_bounds` | exact |
+| Part B | The pins on `μ̂`, `ŝ²`, `R̂` and `K` | `prior_tails.pin_bounds` | high-precision |
 | Part B | Part B does not lean on its own conclusion | | none |
 | Part C | The closed forms for `K*·9s_p`, `√v_q*` and `n*`, and the slope of `12s_p − 9σ` | `prior_tails.edge_distance_residuals` | exact |
-| Part C | The table of `n` | `prior_tails.edge_distance` | exact |
+| Part C | The table of `n` | `prior_tails.edge_distance` | high-precision |
 | Part C | The pins move `n` by less than `1e−27` | `prior_tails.edge_distance_move` | high-precision |
-| Part D | `h_τ ≤ 0.0168` | `posterior_tails.posterior_step` | exact |
+| Part D | `h_τ ≤ 0.0168` | `posterior_tails.posterior_step` | high-precision |
 | Part D | Each row of the `G` table, and the bound `183 + 2τ²` on the size of `g` | `posterior_tails.log_ratio_rows` | float |
 | Part D | `v_q < σ²` on the lattice | `posterior_tails.prior_variance_excess` | high-precision |
 | Part D | The envelope's derivative | `posterior_tails.cross_envelope_slope_residual` | exact |
-| Part D | The tail bounds on `m_Q` and on the cross sum | `posterior_tails.plug_in_mass_tails`, `posterior_tails.cross_tails` | exact |
+| Part D | The tail bounds on `m_Q` and on the cross sum | `posterior_tails.plug_in_mass_tails`, `posterior_tails.cross_tails` | high-precision |
 | Part D | Each bound sits above the lattice's own error | `posterior_tails.node_margins` | high-precision |
 | Part D | No box edge sits closer to `m_q` than `n*` | `posterior_tails.edge_excess` | high-precision |
-| Part E | The floor's formula | `posterior_tails.predictive_floor` | exact |
+| Part E | The floor's formula | `posterior_tails.predictive_floor` | high-precision |
 | Part E | The floor lies under `p*` across the box | `posterior_tails.floor_margin` | float |
-| Part E | The bound on the relative error of `m_J` | `posterior_tails.joint_relative_error` | exact |
+| Part E | The bound on the relative error of `m_J` | `posterior_tails.joint_relative_error` | high-precision |
 | Decision 2 | Carrying the joint tail as an absolute error fits step 2 | | none |
 | Part F | The totals, and that the cross sum's is the largest | `posterior_tails.state_grid_totals`, `posterior_tails.route_b_decades` | high-precision |
 
@@ -1943,7 +1944,7 @@ Steps 1.1 to 1.4 have no table yet. Their checks are `prelims`, `likelihood_stri
 | Part C | The conditional second moment is `(x − μ*)² + R(x)` | `outside_readings.conditional_second_moment_residual` | exact |
 | Part C | `R(x) ≤ 3 + 0.2σ²t²` | `outside_readings.noise_cap_residual` | exact |
 | Part C | The integral past the last shell | `outside_readings.beyond_last_shell_residual` | exact |
-| Part C | Where every shell out to 40 fits in the box | `outside_readings.full_count_threshold` | exact |
+| Part C | Where every shell out to 40 fits in the box | `outside_readings.full_count_threshold` | high-precision |
 | Part C | The single split's 4500 times | `outside_readings.single_split_ratios`, `outside_readings.single_split_ratio` | quadrature |
 | Part D | The bound columns of the table, and which figures round down | `outside_readings.bounds`, `outside_readings.page_bounds_rounding_down` | high-precision |
 | Part D | The "true" columns of the table | `outside_readings.moments_over_states` | quadrature |
@@ -1962,7 +1963,7 @@ Steps 1.1 to 1.4 have no table yet. Their checks are `prelims`, `likelihood_stri
 | Part B | The remainder bound and the whole error formula hold on a test function | `observation_grid.remainder_margin`, `observation_grid.error_formula_margin` | high-precision |
 | Part B | The three factors of Cauchy's estimate | `observation_grid.contour_factor_residual` | exact |
 | Part B | Cauchy's estimate put into both halves of Euler–Maclaurin | `observation_grid.substitution_residuals` | exact |
-| Part B | `h/r` lies between 0.159 and 0.178 | `observation_grid.step_over_radius` | exact |
+| Part B | `h/r` lies between 0.159 and 0.178 | `observation_grid.step_over_radius` | high-precision |
 | Part B | The side note's 38th derivative | `observation_grid.smallest_remainder_order` | high-precision |
 | Part B | The lemma's constant is positive at `r = 0.4` and negative at `0.4255` | `observation_grid.lemma_constant`, `observation_grid.largest_radius` | high-precision |
 | Part B | A slightly larger open rectangle is zero-free too | | none |
@@ -1970,13 +1971,13 @@ Steps 1.1 to 1.4 have no table yet. Their checks are `prelims`, `likelihood_stri
 | Part C | The mean pull is minus the slope of `log p*` | `observation_grid.pull_is_log_slope_residual` | exact |
 | Part C | The ratio as a posterior average, and its size bound | `observation_grid.rectangle_checks` | float |
 | D1, D2 | The bound on `Re ρ̃` | `observation_grid.rectangle_checks` | float |
-| D3 | `1 − 0.8 − (e^{0.08} − 1) ≥ 0.1167` | `observation_grid.lemma_constant` | exact |
+| D3 | `1 − 0.8 − (e^{0.08} − 1) ≥ 0.1167` | `observation_grid.lemma_constant` | high-precision |
 | D4.1 | `V ≤ 0.309` at 10,047 readings | `pull_variance.certify` | certified |
 | D4.1 | The readings are 0.04 apart with one past each end | `pull_variance.certified_readings` | certified |
 | D4.2 | The identity for `V′` | `observation_grid.variance_slope_residual` | exact |
 | D4.2 | The pull is at most `S` in size | `observation_grid.pull_cap_residual` | exact |
 | D4.2 | The bound on the size of `V′`, and `Var(1/R) ≤ ¼` | `observation_grid.rectangle_checks` | float |
-| D4.3 | The chain 17.79, 19.38, 391, 8.13 | `observation_grid.gap_filling_chain` | exact |
+| D4.3 | The chain 17.79, 19.38, 391, 8.13 | `observation_grid.gap_filling_chain` | high-precision |
 | D4.3 | The first-point argument that fills the gaps | | none |
 | D5 | The bound on the size of `L` | `observation_grid.rectangle_checks` | float |
 | D5 | The two continuous logarithms agree | | none |
