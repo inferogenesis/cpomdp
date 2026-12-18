@@ -1993,3 +1993,108 @@ These three are asserted in `tests/test_discretisation_bound_lattice_sums.py` an
 | The sixty-digit sums are the engine's sums | `lattice_sums.engine_departure` | float |
 | The float `p*` and `KL` agree with the sixty-digit ones | `predictive.density`, `predictive.divergence` | high-precision |
 | A ball for `V` contains an independent float value of it | `pull_variance.enclosure` | certified |
+
+## CLARIFICATION 2026-12-18: one figure in the RESULT of 2026-10-11 rounds the unsafe way
+
+The RESULT of 2026-10-11 says that over the ten declared spreads below the crossover the
+largest Route B error is under `e^{−4087.38}`. The largest log-error there is
+`−4087.379`. That is above `−4087.38` by about a thousandth of a nat, so the statement
+as written fails, and "under `e^{−4087.37}`" is the one that holds.
+`tests/test_discretisation_bound_prior_sums.py` asserts the figure as `−4087.379`.
+
+No later step reads the figure. Step 1.6 Part F takes its four prior-side Route B bounds
+from `prior_sums.log_error_bounds` at `σ = 0.7`.
+
+## INDEX 2026-12-18: where each claim of the prelims and steps 1 to 1.4 is checked
+
+The INDEX above left everything before step 1.5 without a table. This entry supplies
+it, with the same columns and the same kinds of evidence. The functions are in
+`prelims`, `likelihood_strip`, `prior_sums` and `route_b`, with a few from `cell`,
+`lattice_sums` and `cross_sum`.
+
+A row whose place is RESULT checks a claim that the RESULT or the CLARIFICATION of
+2026-10-11 makes and the notes do not. A row that names a module's `main` checks a claim
+asserted there that has no function of its own.
+
+Two labels are applied as follows. A check whose outcome is an order or a sign that
+SymPy decides between irrational numbers is `high-precision`, as is a closed form
+compared with a figure. A universal claim tried on chosen lines or readings is `float`,
+whatever integrates along those lines.
+
+### Prelims, the cell and the engine's seven steps
+
+| Where | Claim | Check | Evidence |
+| --- | --- | --- | --- |
+| The cell | `μ* = √10`, `R̄ = 2`, `h_x = 0.015σ` and `h_y = 0.045s_p`, as exact numbers | `prelims.cell_constants` | exact |
+| The cell | The exact constants are the floats the engine declares | `cell.departure_from_declared` | float |
+| The declared lattice | The weights are `h`, halved at both ends | `prelims.engine_weight_departure` | float |
+| The declared lattice | The endpoints are exact, and the interior nodes sit within `1e−9` of `h` of `x₀ + ih` | `prelims.engine_node_departure` | float |
+| Per node | Steps 1 to 5 give the engine's `μ̂`, `ŝ²` and `KL_grid`, at three spreads | `lattice_sums.engine_departure` | float |
+| Per node | Steps 6 and 7, and the line citations | | none |
+| Per node, step 4 | `m_q` and `v_q` are the posterior's mean and variance with the noise frozen at `R̂` | `prelims.plug_in_posterior_residual` | exact |
+| Per node, step 5 | The second line of `KL_grid` is the first with `q̃` and `p̂` substituted | `prelims.kl_second_line_residual` | exact |
+| The exact quantity | The integrand of `KL(y)` expands as written. `log p*` leaves the integral because `q_y` integrates to 1, by hand | `prelims.exact_kl_residual` | exact |
+| The target | `T/k_min = 5.96e−5` nats | `prelims.main` | float |
+| Measured | The four measured figures, taken from the RESULT of 2026-09-11 | | none |
+| Measured | `ROUNDOFF_FLOOR = 100 · 2⁻⁵² ≈ 2.2e−14` | `prelims.main` | float |
+
+### Step 1, the split and Route B
+
+| Where | Claim | Check | Evidence |
+| --- | --- | --- | --- |
+| The split | Each sum's error splits into a box error and a tail | | none |
+| Decision 1 | `e^{−2πa/h_x} = e^{−419a/σ}` | `prelims.state_rate` | high-precision |
+| Route B | Trefethen and Weideman's theorem itself | | none |
+| Route B | The end-weight correction is subtracted: the engine's box sum is the plain sum over its nodes less half the two edge values | `prelims.end_weight_residuals` | float |
+| RESULT | At its best strip, Route B gives a Gaussian's Poisson exponent exactly | `prior_sums.route_b_optimum` | exact |
+
+### Step 1, the likelihood integrand
+
+| Where | Claim | Check | Evidence |
+| --- | --- | --- | --- |
+| H1 | `R(u + iv) = A + iB`, with the parts written | `likelihood_strip.noise_parts_residuals` | exact |
+| H1 | `R` vanishes only at `±i√(R₀/κ)` | `likelihood_strip.pole_locations` | exact |
+| H1 | `Re R > 0` wherever `v² < R₀/κ` | `likelihood_strip.real_part_floor_residual` | exact |
+| H1 | `f_y` is analytic on the strip and decays along it | | none |
+| H2, factor 1 | The prior's modulus off the axis is `π(u)·e^{v²/2σ²}` | `route_b.gaussian_growth_residual` | exact |
+| H2, factor 2 | The squared modulus of `R` is `A² + B²`, so `R^{−½}` is at most `A^{−½}` in modulus | `likelihood_strip.modulus_residual` | exact |
+| H2, factor 3 | `Q` is the quotient written | `likelihood_strip.exponent_residual` | exact |
+| H2, factor 3 | The completed square, and `Q ≥ −v²/2A` | `likelihood_strip.completed_square_residual`, `likelihood_strip.exponent_floor_residual` | exact |
+| H2, factor 3 | `v²/2(R₀ − κv²)` grows with `v`, so the edge of the strip is the worst line | `likelihood_strip.exponent_growth_residual` | exact |
+| Assemble | `C(a)` grows with `a`, and is attained at `u = y = 0`, `v = a` | `likelihood_strip.envelope_growth_residual`, `likelihood_strip.envelope_attained_residual` | exact |
+| Assemble | The modulus of `N(y; z, R(z))` is at most `C(a)` over the strip | `likelihood_strip.envelope_peak` | float |
+| Assemble | `M(v) ≤ C(a)·e^{v²/2σ²}`, on three lines at three readings at each spread | `likelihood_strip.line_integral_ratio` | float |
+| Numbers | `R₀ − κa² = 3/4` and `C = (3π/2)^{−½}e^{5/3}` at the cap `√10/2` | `likelihood_strip.envelope` | exact |
+| Numbers | `2πa/h_x` is `4000π/3` below the crossover and `2000√10π/21` at `σ = 0.7` | `likelihood_strip.main` | exact |
+| Numbers | Page 7's figures for `C(a)` and `M`, and which two round down | `likelihood_strip.envelope`, `likelihood_strip.line_integral_bound` | high-precision |
+| Numbers | The Route B bound on `f_y`: which of page 7's two bounds holds, and the RESULT's `−4137.205` and `−942.016` in logs | `likelihood_strip.log_route_b_bound` | high-precision |
+| Strip width | The cap binds above `σ_c = √10/20`, and ten of the declared spreads sit below it | `cell.strip_half_width`, `prior_sums.main` | high-precision |
+| RESULT | At coarse steps the bound on `f_y` sits above the measured error | `likelihood_strip.visible_trapezoid_error` | float |
+
+### Step 1.4, the four prior-side sums
+
+| Where | Claim | Check | Evidence |
+| --- | --- | --- | --- |
+| Opening | Each integrand is entire and tends to 0 along the strip | | none |
+| The growth fact | A Gaussian's modulus off the axis grows by `e^{v²/2σ²}` | `route_b.gaussian_growth_residual` | exact |
+| (a) | `∫π = 1` | `prior_sums.mass_integral` | exact |
+| (b) | The mean absolute deviation of a Gaussian is `σ√(2/π)` | `prior_sums.mean_absolute_deviation` | exact |
+| (b) | The two uses of the triangle inequality | | none |
+| (c) | The modulus of `(z − μ̂)²` is `(u − μ̂)² + v²` | `prior_sums.squared_modulus_residual` | exact |
+| (c) | `∫(u − μ̂)²π = σ² + (μ* − μ̂)²` | `prior_sums.second_moment_residual` | exact |
+| (c) | `μ̂` lies within `12σ` of `μ*` on the engine. The argument that it must is by hand | `cross_sum.engine_row_slacks` | float |
+| (c) | What the crude offset costs in `M`: 2.4 and 24.6, not 145 | `prior_sums.offset_inflation` | high-precision |
+| (d) | `v_q = ŝ²R̂/(ŝ² + R̂)` and `1/v_q = 1/ŝ² + 1/R̂` | `prelims.plug_in_variance_residuals` | exact |
+| (d) | `M ≤ e^{a²/σ²}·e^{a²/2R₀}`, given `ŝ² ≥ σ²/2` and `R̂ ≥ R₀` | `prior_sums.plug_in_mass_exponent_residual` | exact |
+| (d) | `R̂ ≥ R₀`, since `R(x) ≥ R₀` at every real `x` | | none |
+| (d) | `ŝ² ≥ σ²/2` holds on the engine. Step 1.6 Part B settles it for the derivation | `prior_sums.engine_variance_ratios` | float |
+| (a) to (d) | Each `M` bounds its line integral on lines inside the strip, at all fifteen spreads | `prior_sums.line_integral_ratios` | float |
+| RESULT | The table's `M` for (a), (c) and (d) in closed form, in both columns, given `a = a_cap` at `σ = 0.7` | `prior_sums.line_integral_bounds` | exact |
+| RESULT | The table's figures and log errors, and which sum is largest in each column | `prior_sums.line_integral_bounds`, `prior_sums.log_error_bounds` | high-precision |
+| RESULT | Over the ten declared spreads below the crossover the largest log-error is `−4087.379`, as the CLARIFICATION above corrects it | `prior_sums.log_error_bounds` | high-precision |
+| RESULT | The drafted `σ = 0.7` column reproduces at `a = 1.58`, except (d) | `prior_sums.column_at_largest` | high-precision |
+| RESULT | Below the crossover each `ln M` is nondecreasing in `σ`. Above it the slope of `ln M − 2πa/h_x` is at least `(a/σ²)(400π/3 − 10k)`, which is positive, with `k` 1 or 2 | `prior_sums.regime_growth`, `prior_sums.main` | high-precision |
+| RESULT | So `σ = 0.7` is the worst of the fifteen declared spreads | `prior_sums.log_error_bounds` | high-precision |
+| RESULT | On the declared lattice the bounds on (a) and (d) sit above the exact error by at least 34293 nats | `prior_sums.poisson_margins` | high-precision |
+| RESULT | At coarse steps the bounds on (a) to (d) sit above the measured errors | `prior_sums.visible_trapezoid_errors` | float |
+| RESULT | The float lattice sum those measurements use agrees with the Poisson series to `1e−14` | `prior_sums.lattice_sum_departure` | float |

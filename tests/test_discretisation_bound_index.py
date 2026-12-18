@@ -21,7 +21,15 @@ EVIDENCE = {
     "sampled",
     "none",
 }
-STEPS = ("Step 1.5", "Step 1.6", "Step 1.7", "Step 1.8")
+STEPS = (
+    "Prelims",
+    "Step 1",
+    "Step 1.4",
+    "Step 1.5",
+    "Step 1.6",
+    "Step 1.7",
+    "Step 1.8",
+)
 
 
 def _index() -> str:
@@ -48,7 +56,7 @@ def test_every_step_of_part_two_has_a_table():
 
 def test_every_row_states_a_known_kind_of_evidence():
     rows = _rows()
-    assert len(rows) > 80
+    assert len(rows) > 140
     for check, evidence in rows:
         assert evidence in EVIDENCE, (check, evidence)
 
