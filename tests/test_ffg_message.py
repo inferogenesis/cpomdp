@@ -120,6 +120,103 @@ class TestRoundTrip:
             m.to_moment()
 
 
+# --- Moment-form constructor (from_moment) -------------------------------------
+
+
+class TestFromMoment:
+    def test_matches_numpy_canonical_parameters(self):
+        rng = np.random.default_rng(7)
+        mean, cov, expected_precision, expected_potential = _random_system(rng, 3)
+        msg = CanonicalGaussian.from_moment(mean, cov)
+        np.testing.assert_allclose(msg.precision, expected_precision, atol=1e-9)
+        np.testing.assert_allclose(msg.potential, expected_potential, atol=1e-9)
+
+    def test_coerces_lists_to_float64_arrays(self):
+        msg = CanonicalGaussian.from_moment([1, -2], [[2, 0], [0, 4]])
+        assert isinstance(msg.precision, jax.Array)
+        assert isinstance(msg.potential, jax.Array)
+        assert msg.precision.dtype == jnp.float64
+        assert msg.potential.dtype == jnp.float64
+        np.testing.assert_allclose(msg.precision, [[0.5, 0.0], [0.0, 0.25]])
+        np.testing.assert_allclose(msg.potential, [0.5, -0.5])
+
+    @pytest.mark.parametrize("n", [1, 2, 3, 5])
+    def test_round_trips_through_to_moment(self, n):
+        rng = np.random.default_rng(8)
+        for _ in range(5):
+            mean, cov, _, _ = _random_system(rng, n)
+            out_mean, out_cov = CanonicalGaussian.from_moment(mean, cov).to_moment()
+            np.testing.assert_allclose(out_mean, mean, atol=1e-9)
+            np.testing.assert_allclose(out_cov, cov, atol=1e-9)
+
+    @pytest.mark.parametrize("n", [1, 2, 3, 5])
+    def test_to_moment_round_trips_through_from_moment(self, n):
+        rng = np.random.default_rng(9)
+        for _ in range(5):
+            _, _, precision, potential = _random_system(rng, n)
+            original = CanonicalGaussian(precision, potential)
+            rebuilt = CanonicalGaussian.from_moment(*original.to_moment())
+            np.testing.assert_allclose(rebuilt.precision, original.precision, atol=1e-9)
+            np.testing.assert_allclose(rebuilt.potential, original.potential, atol=1e-9)
+
+    def test_rejects_mean_not_1D(self):
+        with pytest.raises(ValueError, match="1-D"):
+            CanonicalGaussian.from_moment([[0.0]], [[1.0]])
+
+    def test_rejects_nonfinite_mean(self):
+        with pytest.raises(ValueError, match="finite"):
+            CanonicalGaussian.from_moment([1.0, float("nan")], [[1.0, 0.0], [0.0, 1.0]])
+
+    def test_rejects_covariance_not_2D(self):
+        with pytest.raises(ValueError, match="2-D"):
+            CanonicalGaussian.from_moment([0.0, 0.0], [1.0, 1.0])
+
+    def test_rejects_shape_mismatch(self):
+        with pytest.raises(ValueError, match="match"):
+            CanonicalGaussian.from_moment([0.0, 0.0], [[1.0]])
+
+    def test_rejects_asymmetric_covariance(self):
+        with pytest.raises(ValueError, match="symmetric"):
+            CanonicalGaussian.from_moment([0.0, 0.0], [[1.0, 0.2], [0.9, 1.0]])
+
+    def test_rejects_indefinite_covariance(self):
+        with pytest.raises(ValueError, match="positive-definite"):
+            CanonicalGaussian.from_moment([0.0, 0.0], [[1.0, 2.0], [2.0, 1.0]])
+
+    def test_rejects_singular_covariance(self):
+        with pytest.raises(ValueError, match="positive-definite"):
+            CanonicalGaussian.from_moment([0.0, 0.0], [[1.0, 0.0], [0.0, 0.0]])
+
+    def test_jit_agrees_with_eager(self):
+        rng = np.random.default_rng(10)
+        mean, cov, _, _ = _random_system(rng, 3)
+
+        def build(mu, sigma):
+            msg = CanonicalGaussian.from_moment(mu, sigma)
+            return msg.precision, msg.potential
+
+        eager = CanonicalGaussian.from_moment(mean, cov)
+        jitted_p, jitted_h = jax.jit(build)(jnp.asarray(mean), jnp.asarray(cov))
+        np.testing.assert_allclose(jitted_p, eager.precision, atol=1e-12)
+        np.testing.assert_allclose(jitted_h, eager.potential, atol=1e-12)
+
+    def test_vmap_over_batch(self):
+        means = jnp.array([[1.0, 0.0], [0.0, 2.0]])
+        covs = jnp.stack([jnp.eye(2), 2.0 * jnp.eye(2)])
+        msgs = jax.vmap(CanonicalGaussian.from_moment)(means, covs)
+        np.testing.assert_allclose(msgs.potential, [[1.0, 0.0], [0.0, 1.0]])
+
+    def test_grad_through_from_moment_and_to_moment(self):
+        cov = jnp.array([[2.0, 0.3], [0.3, 1.5]])
+
+        def round_trip_mean0(mu):
+            out_mean, _ = CanonicalGaussian.from_moment(mu, cov).to_moment()
+            return out_mean[0]
+
+        grad = jax.grad(round_trip_mean0)(jnp.array([1.0, -1.0]))
+        np.testing.assert_allclose(grad, [1.0, 0.0], atol=1e-12)
+
+
 # --- Factor product (__add__) --------------------------------------------------
 
 
