@@ -41,8 +41,9 @@ class CanonicalGaussian:
       point something reads its moment form).
     - ``potential`` -- h = Σ⁻¹μ. A 1-D vector of length n.
 
-    Built from canonical parameters only. Moment form is a readout view, reached
-    through ``to_moment``.
+    Built directly from canonical parameters, or from moment form via
+    ``from_moment``. Moment form is a readout view, reached through
+    ``to_moment``.
     """
 
     precision: Float64[Array, "n n"]
@@ -133,6 +134,54 @@ class CanonicalGaussian:
         return CanonicalGaussian._unchecked(
             self.precision - other.precision, potential=self.potential - other.potential
         )
+
+    @classmethod
+    def from_moment(cls, mean: ArrayLike, covariance: ArrayLike) -> "CanonicalGaussian":
+        """Build a canonical-form message from moment parameters ``(mean, cov)``.
+
+        Inverts the covariance to recover canonical (information) form::
+
+            Λ = Σ⁻¹        h = Σ⁻¹ μ
+
+        The covariance must be positive-**definite** because converting to
+        canonical form inverts it; singular or indefinite matrices raise
+        ``ValueError``. The potential is computed via a linear solve against Σ
+        rather than multiplying by ``inv(Σ)``.
+
+        Args:
+            mean: μ, shape ``(n,)``. Must be 1-D and finite.
+            covariance: Σ, shape ``(n, n)``. Must be square, symmetric, and
+                positive-definite, matching the length of ``mean``.
+
+        Returns:
+            A ``CanonicalGaussian`` with ``precision = Σ⁻¹`` and
+            ``potential = Σ⁻¹ μ``.
+
+        Raises:
+            ValueError: If ``mean`` is not 1-D or finite, ``covariance`` is not
+                square, symmetric, and positive-definite, or their shapes do not
+                match.
+        """
+        mean_arr = jnp.asarray(mean, dtype=float)
+        cov_arr = jnp.asarray(covariance, dtype=float)
+        if mean_arr.ndim != 1:
+            raise ValueError(f"mean must be 1-D vector, got shape {mean_arr.shape}")
+        validate_finite(mean_arr, "mean")
+        validate_covariance(
+            cov_arr,
+            "covariance",
+            require_definite=True,
+            reason="the canonical form inverts it",
+        )
+        n = mean_arr.shape[0]
+        if cov_arr.shape != (n, n):
+            raise ValueError(
+                f"covariance must be {n}x{n} to match a {n}-D mean, "
+                f"got shape {cov_arr.shape}"
+            )
+        precision = jnp.linalg.inv(cov_arr)
+        potential = jnp.linalg.solve(cov_arr, mean_arr)
+        return cls._unchecked(precision, potential)
 
     def to_moment(self) -> tuple[Float64[Array, "n"], Float64[Array, "n n"]]:
         """Read out moment form ``(mean, cov)`` from canonical (information) form.
