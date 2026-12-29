@@ -30,7 +30,7 @@ not prove. `remainder_margin` and `error_formula_margin` test the error formula 
 digits, and Part B's order and root are found at thirty, so they are accurate and not
 certified. The proof is the notes' argument plus the certified values of `V`, which
 `pull_variance` computes with ball arithmetic. The sizes `M_Ω` and `M_edge` and the
-numbers that follow from them are parts E and F, which the scan stops short of.
+numbers that follow from them are parts E and F, which `integrand_sizes` checks.
 """
 
 import dataclasses
@@ -54,9 +54,11 @@ __all__ = [
     "RADIUS",
     "RECTANGLE_CHECKS",
     "VARIANCE_CAP",
+    "ErrorFormula",
     "RectangleReport",
     "bernoulli_failures",
     "contour_factor_residual",
+    "error_formula",
     "error_formula_margin",
     "gap_filling_chain",
     "largest_radius",
@@ -335,12 +337,67 @@ def remainder_margin(spread_index: int, order: int) -> float:
     return float((bound - abs(remainder)) / bound)
 
 
+@dataclasses.dataclass(frozen=True)
+class ErrorFormula:
+    """Part B's error formula at one order, in its two halves.
+
+    Attributes:
+        order: `m`.
+        boundary: the end-point terms, `2r·M_edge·Σ_{s<m} (|B_2s|/2s)(h/r)^{2s}`.
+        remainder: `(b − a)|B_2m|(h/r)^{2m}·M_Ω`.
+    """
+
+    order: int
+    boundary: mpmath.mpf
+    remainder: mpmath.mpf
+
+    @property
+    def total(self) -> mpmath.mpf:
+        """`ε`, the bound on the trapezoid error."""
+        return self.boundary + self.remainder
+
+
+def error_formula(
+    spread_index: int, order: int, edge_size: mpmath.mpf, rectangle_size: mpmath.mpf
+) -> ErrorFormula:
+    """Part B: the error formula, from the two sizes of an integrand.
+
+    `ε ≤ 2r·M_edge·Σ_{s<m} (|B_2s|/2s)(h/r)^{2s} + (b − a)|B_2m|(h/r)^{2m}·M_Ω`.
+
+    Args:
+        spread_index: which declared spread sets the box and the step, from 0.
+        order: `m`, at least 1.
+        edge_size: `M_edge`, a bound on the integrand over the two end discs.
+        rectangle_size: `M_Ω`, a bound on the integrand over the rectangle.
+
+    Returns:
+        The two halves of the bound.
+    """
+    lower, upper, step = _box(spread_index)
+    radius = lattice_sums.to_precise(RADIUS)
+    ratio = step / radius
+
+    def size(term):
+        return abs(_bernoulli(2 * term))
+
+    boundary = (
+        2
+        * radius
+        * edge_size
+        * MP.fsum(
+            size(term) / (2 * term) * ratio ** (2 * term) for term in range(1, order)
+        )
+    )
+    remainder = (upper - lower) * size(order) * ratio ** (2 * order) * rectangle_size
+    return ErrorFormula(order, boundary, remainder)
+
+
 def error_formula_margin(spread_index: int, order: int) -> float:
     """Part B: the whole error formula on the test function.
 
-    `ε ≤ 2r·M_edge·Σ_{s<m} (|B_2s|/2s)(h/r)^{2s} + (b − a)|B_2m|(h/r)^{2m}·M_Ω`.
-    For `Re e^{cz}` the sizes are known: `|f| ≤ e^{Re(cz)}`, which is at most
-    `e^{(b + r)/2 + r}` on the rectangle and `e^{b/2 + r|c|}` on the end discs.
+    For `Re e^{cz}` the sizes `error_formula` needs are known: `|f| ≤ e^{Re(cz)}`,
+    which is at most `e^{(b + r)/2 + r}` on the rectangle and `e^{b/2 + r|c|}` on the
+    end discs.
 
     Cauchy's estimate gives away a large factor on this function, so the margin is
     wide. It shows the formula is an upper bound here and would not show a missing
@@ -359,26 +416,15 @@ def error_formula_margin(spread_index: int, order: int) -> float:
     """
     cell.require_spread_index(spread_index)
     _require_order(order)
-    lower, upper, step = _box(spread_index)
+    _, upper, _ = _box(spread_index)
     radius = lattice_sums.to_precise(RADIUS)
     rate_size = lattice_sums.to_precise(abs(_TEST_RATE))
-    edge_size = MP.exp(upper / 2 + radius * rate_size)  # M_edge
-    rectangle_size = MP.exp((upper + radius) / 2 + radius)  # M_Ω
-    ratio = step / radius
-
-    def size(term):
-        return abs(_bernoulli(2 * term))
-
-    boundary = (
-        2
-        * radius
-        * edge_size
-        * MP.fsum(
-            size(term) / (2 * term) * ratio ** (2 * term) for term in range(1, order)
-        )
-    )
-    remainder = (upper - lower) * size(order) * ratio ** (2 * order) * rectangle_size
-    bound = boundary + remainder
+    bound = error_formula(
+        spread_index,
+        order,
+        edge_size=MP.exp(upper / 2 + radius * rate_size),
+        rectangle_size=MP.exp((upper + radius) / 2 + radius),
+    ).total
     return float((bound - abs(_trapezoid_error(spread_index))) / bound)
 
 
