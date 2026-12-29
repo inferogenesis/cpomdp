@@ -3,9 +3,9 @@
 `research/discretisation_bound_hand_derivation.pdf` came first. It is a scan of the
 notebook the derivation was worked in, and it is the original. Pages 1 to 12 are Part 1,
 dated 18/09/2026 to 11/10/2026. Pages 13 to 43 are Part 2, dated 25/10/2026 to
-16/12/2026. This is a typed up version of that scan by AI, Part 1 by Claude Opus and
-Part 2 by Claude Fable: the same steps, in the same order, under the notes' own
-numbering, so the two read side by side.
+16/12/2026. Pages 44 to 49 are Part 3, dated 28/12/2026. This is a typed up version of
+that scan by AI, Part 1 by Claude Opus and Parts 2 and 3 by Claude Fable: the same
+steps, in the same order, under the notes' own numbering, so the two read side by side.
 
 The steps transcribe the scan and stop where it stops. Anything dated at the foot of
 this file is not in the scan. It is added after code has checked the steps, and says
@@ -21,9 +21,10 @@ the four prior-side sums. Part 2 takes the last state-lattice sum through Route 
 1.5). It bounds the state tails of all six sums, and with them the `ŝ²` that sum (d)
 leans on (step 1.6). It bounds the readings outside the observation box (step 1.7). It
 then starts on the observation axis, with the error formula and the lemma that `p*` has
-no zero near the box (step 1.8, parts A to D). The sizes that formula needs, the notes'
-step 2, which takes the ratios the engine forms from those sums and the propagation into
-the gap, and the roundoff question come after.
+no zero near the box (step 1.8, parts A to D). Part 3 finishes step 1.8. It derives the
+sizes that formula needs (Part E) and leaves the numbers they give to Python (Part F).
+The notes' step 2, which takes the ratios the engine forms from those sums and the
+propagation into the gap, and the roundoff question come after.
 
 Nothing in the steps is a measured result except what the notes quote from the
 threshold RESULT. Part 2's tables are computed from its bounds. Their "true" columns are
@@ -1300,7 +1301,140 @@ L(u + iη) = log p*(u) − iηψ̄(u) + Log ρ̃(u, η)
 - `|log|ρ̃|| ≤ log(1/0.1167) ≤ 2.15`.
 - `Re ρ̃ > 0` gives `|arg ρ̃| < π/2`.
 
-The scan stops here, at its page 43.
+The scan's page 44 is the sheet of page 43 scanned again, with Part E started under
+`D5`. Part E is dated 28/12/2026.
+
+### Part E: prediction of how large each integrand could get
+
+Part B's error formula needs two sizes for each integrand: its largest value on the
+rectangle `Ω`, and its largest value on the two end discs.
+
+Symbols:
+
+```text
+A_η                   a floor on Re R(x) off the real axis, 1 − 0.1K²η²
+P̄(t, η)               the bound on |P(u + iη)|, with t = |u − μ*|
+d_j                   the least distance from a reading to shell j, t − ℓ_jσ
+n_j                   the largest the likelihood can be for a state in shell j
+p̂(t)                  the bound on p*(u) for readings at least t from μ*
+p̂_e                   p̂ at the inner edge of the end discs, p̂(9s_p − 0.4)
+S_max                 the largest S on Ω, μ* + 9s_p + 0.4 + 1.5812
+M_Ω(D), M_Ω(N)        bounds on |f_D| and |f_N| over Ω
+M_edge(D), M_edge(N)  bounds on |f_D| and |f_N| over the two end discs
+```
+
+**E1. Locating where the state sits off the real axis.** Take `y = u + iη` in `Ω`. The
+state inside `P` is `x = m_y + √v·τ`, so
+
+```text
+Re x      = μ* + K(u − μ*) + √v·τ         Im x      = Kη
+Re(y − x) = (1 − K)(u − μ*) − √v·τ        Im(y − x) = (1 − K)η
+Re R(x)   = 1 + 0.1[(Re x)² − (Im x)²] ≥ 1 − 0.1K²η² =: A_η
+```
+
+- `K ≤ 0.1968` and `|η| ≤ 0.4` give `A_η ≥ 0.9993`, so `Re R(x) > 0` for every `τ`.
+- So `Log R(x)` and `1/R(x)` are analytic, and `|R(x)| ≥ A_η`.
+- `G` is analytic in `y` for each `τ` and grows no faster than `τ²` against a Gaussian
+  weight. So `P` is analytic on `Ω`.
+
+**E2. `P̄` as the bound on `|P|`.** Bound each piece of `G` in modulus, then average
+over `τ`.
+
+```text
+Piece of G         Bound after averaging                    Reason
+½ log(πs_p²)       itself                                   a constant
+τ²/2               ½                                        E[τ²] = 1
+(x − μ*)²/2σ²      [K²t² + v + K²η²]/2σ²                    expand |x − μ*|², the cross
+                                                            term averages to zero
+½ Log R(x)         ½[−log A_η + log(1 + 0.1((μ* + Kt)²      see below
+                   + v + K²η²)) + π/2]
+(y − x)²/2R(x)     [(1 − K)²t² + v + (1 − K)²η²]/2A_η       expand |y − x|² with
+                                                            |R| ≥ A_η
+```
+
+The `Log R` row step by step:
+
+1. `|Log R| ≤ |log|R|| + |arg R|`, and `Re R > 0` gives `|arg R| < π/2`.
+2. If `|R| ≥ 1`: `|log|R|| = log|R| ≤ log(1 + 0.1|x|²)`.
+3. If `|R| < 1`: `|log|R|| = −log|R| ≤ −log A_η`.
+
+- Both right-hand sides are non-negative, so their sum covers either case.
+- Jensen's inequality moves the average inside the log:
+  `E[log(1 + 0.1|x|²)] ≤ log(1 + 0.1·E|x|²)`.
+- `E|x|² = (μ* + K(u − μ*))² + v + K²η² ≤ (μ* + Kt)² + v + K²η²`.
+
+```text
+|P(u + iη)| ≤ P̄(t, η) := the sum of the five rows
+```
+
+`P̄` grows with `t` and with `|η|`. So on `Ω` it is at most `P̄(9s_p + 0.4, 0.4)`.
+
+**E3. `p̂`.** These are the step 1.7 shells. Shell `j` holds the states with
+`ℓ_{j−1} ≤ |x − μ*|/σ < ℓ_j`, with `ℓ_j = 0.25j`, prior mass `π_j` and noise cap
+`R_j = 1 + 0.1(μ* + ℓ_jσ)²`. Here all 160 shells are used, out to `ℓ = 40`, at every
+spread.
+
+Take a real reading `u` with `|u − μ*| ≥ t`, and a state `x` in shell `j`. Then
+`|u − x| ≥ t − ℓ_jσ =: d_j` and `1 ≤ R(x) ≤ R_j`.
+
+The likelihood is `(2πR)^{−1/2}e^{−(u − x)²/2R}`. As a function of `R`,
+`R^{−1/2}e^{−d²/2R}` rises up to `R = d²` and falls after it, because the slope of its
+log is `(d² − R)/2R²`. So the largest value over `1 ≤ R ≤ R_j` is
+
+```text
+n_j = (2πR_j)^{−1/2} · e^{−d_j²/2R_j}      if d_j ≥ √R_j         (largest at R = R_j)
+    = (2π)^{−1/2}/(d_j√e)                  if 1 ≤ d_j < √R_j     (largest at R = d_j²)
+    = (2π)^{−1/2}                          if d_j < 1            (the crude cap)
+
+p*(u) ≤ p̂(t) = Σ_{j=1}^{160} π_j·n_j + 2Φ̄(40)·(2π)^{−1/2}
+```
+
+- The last term is the states beyond `40σ`, where the likelihood is at most
+  `(2π)^{−1/2}`.
+- Each `n_j` falls or stays level as `d_j` grows, so `p̂` never rises with `t`. That is
+  why the bound holds for every reading at least `t` away.
+
+**E4. Denominator.**
+
+```text
+M_Ω(D)    = e^{0.08} · (2π)^{−1/2} ≤ 0.4322
+M_edge(D) = e^{0.08} · p̂_e,           p̂_e = p̂(9s_p − 0.4)
+```
+
+- Part C gives `|p*(u + iη)| ≤ e^{η²/2}·p*(u)`, and `η²/2 ≤ 0.08`.
+- `p*(u) ≤ (2π)^{−1/2}` because `R ≥ 1`.
+- Every point of the two end discs has `|u − μ*| ≥ 9s_p − 0.4`.
+
+**E5. Numerator.** On `Ω`, `f_N = p*·(P + L)`, with `L` the analytic log from `D5`.
+Using `D5`'s bound on `|L|`:
+
+```text
+|f_N(u + iη)| ≤ e^{0.08} · [p*(u)·|log p*(u)| + p*(u)·(P̄ + 0.4·S + 2.15 + π/2)]
+```
+
+- `S = |u| + 1.5812` from `D4`. On `Ω`, `|u| ≤ μ* + 9s_p + 0.4`, so `S ≤ S_max`.
+- `q|log q| ≤ 1/e` for `0 < q ≤ 1`, and it rises with `q` on `(0, 1/e)`.
+
+```text
+M_Ω(N)    = e^{0.08} · [1/e + (2π)^{−1/2} · (P̄(9s_p + 0.4, 0.4) + 0.4·S_max · 2.15 + π/2)]
+M_edge(N) = e^{0.08} · [p̂_e·|log p̂_e| + p̂_e · (the same bracket)]
+```
+
+- `M_edge(N)` needs `p̂_e ≤ 1/e`. It is at most `2.5e−10` at every spread.
+
+Factor given away. `M_Ω(N)` takes the worst corner for every factor at once. That gives
+about 44, against about 3 if `p*` and `P̄` were bounded at the same point. Meaning it
+only matters at small `σ`.
+
+The page then has one line for a worked example at `σ = 0.7`, which it leaves to
+Python.
+
+### Part F: the numbers
+
+The page gives this part one line, which says the numbers are shown in Python to save
+my wrist. The scan has no figure for Part F, and the script is not part of it.
+
+The scan stops here, at its page 49.
 
 ## AMENDMENT 2026-10-11: the strip cap is `√10/2` exactly
 
@@ -2098,3 +2232,167 @@ whatever integrates along those lines.
 | RESULT | On the declared lattice the bounds on (a) and (d) sit above the exact error by at least 34293 nats | `prior_sums.poisson_margins` | high-precision |
 | RESULT | At coarse steps the bounds on (a) to (d) sit above the measured errors | `prior_sums.visible_trapezoid_errors` | float |
 | RESULT | The float lattice sum those measurements use agrees with the Poisson series to `1e−14` | `prior_sums.lattice_sum_departure` | float |
+
+## RESULT 2026-12-28: step 1.8 checked, parts E and F
+
+`research/src/research/discretisation_bound/integrand_sizes.py`, run with
+
+```text
+uv run --no-sync python -m research.discretisation_bound.integrand_sizes
+```
+
+and run from `tests/test_discretisation_bound_integrand_sizes.py`. The module asserts
+every claim it prints. Nothing reports a warrant. The sixty-digit trapezoid error on
+`p*` is over the suite's slow threshold, so it is asserted from the test file alone and
+marked slow.
+
+**Every identity in Part E holds in SymPy.** That covers the real and imaginary parts
+of `x` and of `y − x`, the three averages `E|x − μ*|²`, `E|y − x|²` and `E|x|²` behind
+the table, the slope `(d² − R)/2R²`, the first two cases of `n_j` meeting at
+`d_j = √R_j`, and the slope and peak of `q|log q|`. The floor on `Re R(x)` is an
+identity with a square left over, `Re R(x) − A_η = 0.1(Re x)²`. `K` rises with `σ` and
+is `49/249` at `σ = 0.7`, which is under the page's 0.1968. That cap gives
+`A_η ≥ 0.99938`. Both are rational arithmetic.
+
+**Part E on grids, in floats.** On a grid over `Ω` at every spread, each row of the
+table sits above the average of its piece's modulus, and `|P| ≤ P̄`. The first three
+rows are attained. The `Log R` row's piece stays under half its bound, the last row's
+under 0.96 of it, and `|P|` under 0.93 of `P̄`. `P̄` grows along `t` and along `|η|` on a
+mesh at every spread. `n_j` is never under the likelihood on a grid of noises and
+distances that runs past the cell's largest, and is attained there. `p̂(t)` sits above
+`p*(μ* ± t)` at every distance tried and never rises. It is tightest at the smallest
+spread, where `p*` is over 0.995 of it.
+
+**The four sizes.** `M_Ω(D)` is 0.43217, rounded up, under the page's 0.4322. `p̂_e` is
+largest at `σ = 0.7`, where it is `2.403e−10`, under the page's `2.5e−10`. On the grid
+over `Ω`, `|f_D|` reaches 0.68 of `M_Ω(D)`. On the end discs it reaches 0.85 of
+`M_edge(D)` at the smallest spread and 0.27 at the largest. E5's displayed bound takes
+`p*`, `P̄` and `S` at the reading itself. `|f_N|` stays under it at every point of the
+grid and reaches 0.22 of it. `|f_N|` stays under `M_Ω(N)` and `M_edge(N)` with a great
+deal of room, which the factor below accounts for.
+
+**The worked example at `σ = 0.7`,** which the notes leave to Python. Each figure is
+rounded up.
+
+```text
+the five rows of P̄(9s_p + 0.4, 0.4)     1.0286   0.5   8.8331   1.5577   69.068
+P̄(9s_p + 0.4, 0.4)                      80.988
+S_max                                   19.346
+P̄ + 0.4·S_max + 2.15 + π/2              92.45
+M_Ω(N)                                  40.36
+p̂_e                                     2.403e−10
+M_edge(N)                               2.983e−8
+M_edge(D)                               2.603e−10
+```
+
+**The factor given away.** `M_Ω(N)` is 43.69 at the smallest spread and 40.36 at the
+largest. With `p*` and `P̄` taken at the same reading the same bound peaks at 3.06 and
+2.82 on the grid. The integrand is far smaller again. `|f_N|` is at most `1.2e−3` on
+the grid, because `P` and `log p*` nearly cancel and the bound adds their sizes.
+`M_Ω(N)` enters the error formula through the remainder term alone. That term is over
+94% of `ε_N` at the thirteen spreads up to 0.3455, 55% at 0.4918 and 19% at 0.7, where
+the end-point terms carry the bound. So the factor costs the most where `ε_N` is
+smallest, which is the notes' "it only matters at small `σ`".
+
+**Part F.** The notes give no figure for this part, so these are the module's. The
+error formula holds at every `m ≥ 1`, and `m` here is the order that makes it
+smallest. Each figure is rounded up.
+
+| `σ` | `p̂_e ≤` | `M_Ω(N) ≤` | `M_edge(N) ≤` | `m` | `ε_N ≤` | `ε_D ≤` |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.005 | `9.7e−18` | 43.69 | `1.5e−15` | 19 | `2.6e−13` | `2.5e−15` |
+| 0.084 | `5.1e−17` | 43.63 | `7.6e−15` | 19 | `2.7e−13` | `2.7e−15` |
+| 0.243 | `7.4e−15` | 43.20 | `1.1e−12` | 19 | `4.4e−13` | `4.4e−15` |
+| 0.346 | `1.9e−13` | 42.72 | `2.6e−11` | 19 | `8.1e−13` | `8.1e−15` |
+| 0.492 | `7.2e−12` | 41.85 | `9.5e−10` | 18 | `4.0e−12` | `3.8e−14` |
+| 0.7 | `2.5e−10` | 40.36 | `3.0e−8` | 17 | `7.8e−11` | `7.1e−13` |
+
+`m` is 19 at the thirteen spreads up to 0.3455, 18 at 0.4918 and 17 at 0.7, for both
+integrands. Order 19 is the 38th derivative of Part B's side note. Both bounds grow
+with `σ`. At `σ = 0.7` the end-point terms of `ε_N` are `6.29e−11` and its remainder
+is `1.47e−11`. The bar `T/k_min = 5.96e−5` is over `7.6 × 10⁵` times `ε_N` there.
+
+**The actual trapezoid error.** On `f_D`, at sixty digits, `T_h(p*) − ∫_a^b p*` is
+`−3.12e−21` at `σ = 0.005`, `−1.67e−17` at `σ = 0.3455` and `−2.71e−14` at `σ = 0.7`.
+`ε_D` is above those by factors of over `7 × 10⁵`, 400 and 26. On `f_N` floats cannot
+resolve the error. `T_h(f_N) − ∫_a^b f_N` comes out under `1e−14` in size at the
+smallest and the largest spread. That is roundoff's level, and it is under `ε_N` at
+both.
+
+None of this is `δ_ref`. `ε_N` and `ε_D` bound the trapezoid error on the two sums of
+line (6) for the exact integrands. The notes' step 2, which takes the ratios the
+engine forms from its sums and the propagation into the gap, and the roundoff question
+are still to come.
+
+## CLARIFICATION 2026-12-28: what the run finds in step 1.8, parts E and F
+
+The run corrects one slip of the pen in Part E, which is item 2. The other items are
+places a reader may stop.
+
+1. **"It is at most `2.5e−10` at every spread" is `p̂_e`.** The largest is `2.403e−10`,
+   at `σ = 0.7`. `M_edge(N)` there is `2.983e−8`.
+2. **The page's line for `M_Ω(N)` has a dot where the plus before 2.15 belongs.** It
+   reads `0.4·S_max · 2.15`, and the typed step keeps it. The displayed bound above it
+   has `0.4·S + 2.15`, which is `D5`'s bound, so the size is
+   `P̄(9s_p + 0.4, 0.4) + 0.4·S_max + 2.15 + π/2` inside the bracket.
+   `integrand_sizes.sizes` uses the plus, and every figure in the RESULT above is for
+   the plus.
+3. **"About 44" is the small spreads.** `M_Ω(N)` is 43.69 at `σ = 0.005` and falls
+   with the spread to 40.36 at `σ = 0.7`.
+4. **`d_j` is negative for a shell further out than the reading.** The least distance
+   is then zero and not `t − ℓ_jσ`. The third case covers it, because the crude cap
+   uses no distance.
+5. **The bound steps down at `d_j = 1`.** The second case there is `1/√e` of the
+   third. A bound may do that, and `p̂` still never rises with `t`.
+6. **The symbol `t`.** Part E's symbol list has `t = |u − μ*|`. That settles item 4 of
+   the CLARIFICATION of 2026-12-16 on step 1.8, which found `|μ − μ*|` in the step's
+   first symbol table.
+7. **The six new pages add no Decision 3.** The scan still has Decisions 1, 2 and 4.
+8. **The worked example and Part F are not in the scan.** Each is one line that
+   points at Python. The figures for both are in the RESULT above, from
+   `integrand_sizes`.
+
+## INDEX 2026-12-28: where each claim of step 1.8, parts E and F is checked
+
+The same columns and the same kinds of evidence as the two INDEX entries of
+2026-12-18. The functions are in `integrand_sizes`, and the error formula they put the
+sizes into is `observation_grid.error_formula`. A row whose place is RESULT checks a
+claim the RESULT of 2026-12-28 makes and the notes do not. A row that names `main`
+checks a claim asserted there that has no function of its own.
+
+### Step 1.8, the observation grid, parts E and F
+
+| Where | Claim | Check | Evidence |
+| --- | --- | --- | --- |
+| E1 | The real and imaginary parts of `x` and of `y − x` | `integrand_sizes.state_parts_residuals` | exact |
+| E1 | `Re R(x) ≥ A_η`, with `0.1(Re x)²` left over, so the modulus of `R(x)` is at least `A_η` too | `integrand_sizes.state_parts_residuals` | exact |
+| E1 | `K ≤ 0.1968`, because it rises with `σ` and is `49/249` at the largest spread | `integrand_sizes.gain`, `integrand_sizes.main` | exact |
+| E1 | `A_η ≥ 0.9993` | `integrand_sizes.noise_floor` | exact |
+| E1 | `Log R(x)` and `1/R(x)` are analytic, and so is `P` on `Ω` | | none |
+| E2 | The three averaged squares the table's rows are built on | `integrand_sizes.averaged_square_residuals` | exact |
+| E2 | The three steps of the `Log R` row, Jensen's inequality, and the step from `u − μ*` to `t` in the average of the squared modulus of `x` | | none |
+| E2 | Each row bounds the average of its piece's modulus, on a grid over `Ω` | `integrand_sizes.rectangle_checks` | float |
+| E2 | `P̄` as a formula, and that it bounds the modulus of `P` on a grid over `Ω` | `integrand_sizes.log_ratio_cap_rows`, `integrand_sizes.rectangle_checks` | float |
+| E2 | `P̄` grows with `t` and with the size of `η`, so on `Ω` it is at most `P̄(9s_p + 0.4, 0.4)` | `integrand_sizes.log_ratio_cap_growth` | float |
+| E3 | A state in shell `j` is at least `d_j` from the reading, with noise between 1 and `R_j` | | none |
+| E3 | The slope in `R` of the likelihood's log | `integrand_sizes.likelihood_peak_residuals` | exact |
+| E3 | The second case is the value at `R = d_j²`, the first two cases meet at `d_j = √R_j`, and the second is `1/√e` of the third at `d_j = 1`. With each case falling or level in `d_j`, that is `n_j` never rising | `integrand_sizes.likelihood_peak_residuals` | exact |
+| E3 | `n_j` is the most the likelihood can be over the noises and distances a shell allows | `integrand_sizes.shell_cap`, `integrand_sizes.shell_cap_ratio` | float |
+| E3 | `p̂(t)` over all 160 shells | `integrand_sizes.density_cap` | high-precision |
+| E3 | `p̂` bounds `p*` at distance `t`, and never rises with `t` | `integrand_sizes.density_cap_checks` | float |
+| E4 | `M_Ω(D) ≤ 0.4322` | `integrand_sizes.sizes` | high-precision |
+| E4 | `p*(u) ≤ (2π)^{−1/2}` | `integrand_sizes.rectangle_checks` | float |
+| E4 | Every point of the end discs is at least `9s_p − 0.4` from `μ*` | | none |
+| E4 | `M_Ω(D)` bounds `f_D` on `Ω`, and `M_edge(D)` bounds it on the end discs | `integrand_sizes.rectangle_checks`, `integrand_sizes.disc_ratios` | float |
+| E5 | The slope and the peak of `−q log q` | `integrand_sizes.entropy_term_residuals` | exact |
+| E5 | The displayed bound on the modulus of `f_N`, with `p*`, `P̄` and `S` at the reading, on a grid over `Ω` | `integrand_sizes.rectangle_checks` | float |
+| E5 | `S_max`, the largest `S` on `Ω`, as a formula | `integrand_sizes.sizes` | high-precision |
+| E5 | `p̂_e ≤ 2.5e−10` at every spread, which is under `1/e` | `integrand_sizes.sizes` | high-precision |
+| E5 | `M_Ω(N)` bounds `f_N` on `Ω`, and `M_edge(N)` bounds it on the end discs | `integrand_sizes.rectangle_checks`, `integrand_sizes.disc_ratios` | float |
+| E5 | About 44, against about 3 with `p*` and `P̄` taken at the same reading | `integrand_sizes.sizes`, `integrand_sizes.rectangle_checks` | float |
+| E5 | The factor only matters at small `σ` | `integrand_sizes.trapezoid_bound`, `integrand_sizes.main` | high-precision |
+| RESULT | The worked example at `σ = 0.7` | `integrand_sizes.sizes`, `integrand_sizes.log_ratio_cap_rows` | high-precision |
+| Part F | Part B's error formula with Part E's sizes, at the `m` that makes it smallest | `observation_grid.error_formula`, `integrand_sizes.trapezoid_bound` | high-precision |
+| RESULT | The table of `ε_N` and `ε_D`, and that both grow with `σ` | `integrand_sizes.trapezoid_bound`, `integrand_sizes.main` | high-precision |
+| RESULT | `ε_D` sits above the actual trapezoid error on `p*` | `integrand_sizes.denominator_trapezoid_error` | quadrature |
+| RESULT | The trapezoid error on `f_N`, as far as floats measure it, is under `ε_N` | `integrand_sizes.numerator_trapezoid_error` | float |

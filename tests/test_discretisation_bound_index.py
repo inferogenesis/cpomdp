@@ -33,8 +33,11 @@ STEPS = (
 
 
 def _index() -> str:
+    """Every `## INDEX` entry of the write-up. Other dated entries sit between them."""
     text = WRITE_UP.read_text(encoding="utf-8")
-    return text[text.index("\n## INDEX ") :]
+    return "\n".join(
+        section for section in text.split("\n## ") if section.startswith("INDEX ")
+    )
 
 
 def _rows() -> list[tuple[str, str]]:
@@ -56,7 +59,7 @@ def test_every_step_of_part_two_has_a_table():
 
 def test_every_row_states_a_known_kind_of_evidence():
     rows = _rows()
-    assert len(rows) > 140
+    assert len(rows) > 170
     for check, evidence in rows:
         assert evidence in EVIDENCE, (check, evidence)
 
