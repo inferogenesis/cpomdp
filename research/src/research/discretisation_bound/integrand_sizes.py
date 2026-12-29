@@ -19,16 +19,16 @@ What is checked, in the notes' order:
 2. **E2, `P̄`.** The three averaged squares behind the table, exactly. Each row above
    the average of its piece's modulus, and `|P| ≤ P̄`, on a grid over `Ω`. `P̄` growing
    with `t` and `|η|` on a mesh.
-3. **E3, `p̂`.** The slope in `R` and the join of the first two cases, exactly. `n_j`
-   above the likelihood on a grid of noises and gaps. `p̂` above `p*` along the real
-   axis, and never rising.
+3. **E3, `p̂`.** The slope in `R`, the join of the first two cases and the step down
+   at `d_j = 1`, exactly. `n_j` above the likelihood on a grid of noises and gaps.
+   `p̂` above `p*` along the real axis, and never rising.
 4. **E4 and E5, the four sizes.** `q|log q|` exactly. The sizes at sixty digits. Each
    above its integrand on a grid over `Ω` or over the end discs.
 5. **Part F, the numbers.** The error formula at the order that makes it smallest, for
    both integrands at every spread, and the actual trapezoid error under it.
 
 The grids are float quadrature, which corroborates and does not prove. The sizes and
-the bounds are sums at sixty digits, accurate and not certified. `Jensen`'s step and
+the bounds are sums at sixty digits, accurate and not certified. Jensen's step and
 the analyticity of `P` are the notes' arguments and have no code.
 """
 

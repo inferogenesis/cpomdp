@@ -35,7 +35,6 @@ numbers that follow from them are parts E and F, which `integrand_sizes` checks.
 
 import dataclasses
 import math
-import typing
 
 import mpmath
 import numpy as np
@@ -338,7 +337,8 @@ def remainder_margin(spread_index: int, order: int) -> float:
     return float((bound - abs(remainder)) / bound)
 
 
-class ErrorFormula(typing.NamedTuple):
+@dataclasses.dataclass(frozen=True)
+class ErrorFormula:
     """Part B's error formula at one order, in its two halves.
 
     Attributes:
