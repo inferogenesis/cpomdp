@@ -3,9 +3,11 @@
 `research/discretisation_bound_hand_derivation.pdf` came first. It is a scan of the
 notebook the derivation was worked in, and it is the original. Pages 1 to 12 are Part 1,
 dated 18/09/2026 to 11/10/2026. Pages 13 to 43 are Part 2, dated 25/10/2026 to
-16/12/2026. Pages 44 to 49 are Part 3, dated 28/12/2026. This is a typed up version of
-that scan by AI, Part 1 by Claude Opus and Parts 2 and 3 by Claude Fable: the same
-steps, in the same order, under the notes' own numbering, so the two read side by side.
+16/12/2026. Pages 44 to 49 are Part 3, dated 28/12/2026. Pages 50 to 70 are Part 4,
+dated 01/01/2027. This is a typed up version of that scan by AI, Part 1 by Claude Opus
+and Parts 2 to 4 by Claude Fable: the same steps, in the same order, under the notes'
+own numbering, so the two read side by side. Part 4 is typed closer to the page's own
+words than Parts 1 to 3 are, so it keeps the page's `&` and its asides.
 
 The steps transcribe the scan and stop where it stops. Anything dated at the foot of
 this file is not in the scan. It is added after code has checked the steps, and says
@@ -23,8 +25,10 @@ leans on (step 1.6). It bounds the readings outside the observation box (step 1.
 then starts on the observation axis, with the error formula and the lemma that `p*` has
 no zero near the box (step 1.8, parts A to D). Part 3 finishes step 1.8. It derives the
 sizes that formula needs (Part E) and leaves the numbers they give to Python (Part F).
-The notes' step 2, which takes the ratios the engine forms from those sums and the
-propagation into the gap, and the roundoff question come after.
+Part 4 is the rest. Step 2 carries step 1's bounds through the divergence at one
+reading, the average over readings and the readings outside the box, and writes the
+total as a formula. Step 3 declares an allowance for float roundoff, and step 4 says
+what kind of evidence each part rests on. The formula's number is not in this file.
 
 Nothing in the steps is a measured result except what the notes quote from the
 threshold RESULT. Part 2's tables are computed from its bounds. Their "true" columns are
@@ -1434,7 +1438,585 @@ Python.
 The page gives this part one line, which says the numbers are shown in Python to save
 my wrist. The scan has no figure for Part F, and the script is not part of it.
 
-The scan stops here, at its page 49.
+The scan's page 50 is the sheet of page 49 scanned again, with step 2 started under
+Part F.
+
+## Step 2: `δ_ref`
+
+Step 1 was for bounding every sum the engine needs to predict & control the error
+margins. Step 2 carries those bounds through formulas the engine will use.
+
+- The first is the divergence at one reading (step 0, row 5).
+- The second is the weighted average over readings that the engine reports (step 0,
+  row 6). The result is `δ_ref`, the bound on `|value − E|`.
+
+Jobs:
+
+1. One reading, the plug-in side of the divergence
+2. The average over readings, together with the log of the grid predictive.
+3. The readings outside the box
+4. The total at the 15 spreads, scored against the prediction
+
+### Part A: the plug-in reading
+
+At one reading `y`, the engine's divergence splits into a piece built from the plug-in
+posterior `q`, plus the log of the grid predictive and here we bound the error on the
+first part. Then I'll look at the second half.
+
+Symbols
+
+```text
+K, m_q, v_q    the engine's gain, posterior mean, variance. step 0, row 4
+K*, m_y, v*    the exact: K* = σ²/s_p², m_y = μ* + K*(y − μ*), v* = 2σ²/s_p²
+               (v_q & v* come from step 1.6, K & v from step 1.8)
+p_h(y)         the grid's joint sum, Σ_x π_i · N(y; x_i, R(x_i)). Step 1.6 called it
+               Σf_y
+C(y)           the cross sum Σ_x q_i · g(x_i) of step 1.5
+P_g(y)         the integral ∫q·g·dx, with the engine's q
+P(y)           the same integral with the exact q_y (step 1.8 part A)
+ε_Q, ε_C       the grid errors on m_Q and on C. A bar marks step 1.6's bound on each
+δ_J            the grid error on p_h, from step 1.6 Part E
+e_q(y)         the error on the plug-in side at one reading. ē_q is its bound.
+Γ(m, v)        the plug-in side as a function of a Gaussian's mean m and variance v
+G45(x)         ½ log R(x) + (y − x)²/2R(x), the pieces G4 + G5 of step 1.5
+Ḡ(m, v)        the average G45 under the Gaussian N(m, v)
+Δm, ε_v        how far a Gaussian sits from the exact one: m − m_y & v/v* − 1.
+```
+
+**A1. The one reading divergence.** Step 1.5 wrote the sum inside the engine's
+divergence (step 0, row 5) as
+
+```text
+Σ_x q_i(log q_i − log J_i) = C + m_Q log m_π.
+```
+
+The grid predictive (step 0, row 3) is `m_J = p_h/m_π`. Put both into the divergence,
+using `Σ_x q_i = m_Q`:
+
+```text
+KL_grid(y) = (C + m_Q·log m_π)/m_Q − log m_Q + log(p_h/m_π)
+           = C/m_Q − log m_Q + log p_h
+```
+
+- `log m_π` cancels. The prior's grid mass now enters only via `μ̂` and `ŝ²`.
+- The value the engine reports (step 0, row 6) is a ratio with `1/m_π` in every term.
+  `∴ value = Σ_y p_h · KL_grid / Σ_y p_h`.
+
+**A2. Using step 1.6.**
+
+```text
+m_Q = 1 + ε_Q          |ε_Q| ≤ ε̄_Q
+C   = P_g + ε_C        |ε_C| ≤ ε̄_C
+p_h = p* + δ_J         |δ_J| ≤ 1.6e−33
+|μ̂ − μ*| ≤ 6e−32      |ŝ²/σ² − 1| ≤ 3e−30      |R̂ − R̄| ≤ 4e−32
+|g| ≤ 183 + 2τ², so |P_g| ≤ 185
+```
+
+Each bar is a total from step 1.6 Part F: the Route B error plus the tails. At
+`σ = 0.7`, `ε̄_Q ≤ 4.5e−19` & `ε̄_C ≤ 1.6e−16`
+
+**A3. The split.**
+
+```text
+KL(y)      = P(y) + log p*(y)                    the exact quantity
+KL_grid(y) = P(y) + e_q(y) + log p_h(y)
+e_q(y)     = (C/m_Q − P_g) − log m_Q + (P_g − P)
+```
+
+- `e_q` has three pieces: the error from the two sums, the log of the mass, and the
+  engine's Gaussian against the exact one.
+- `log p_h − log p*` is the predictive side. Its bound is about 0.01 at the outermost
+  reading when `σ = 0.7` (step 1.6 part E). So it isn't bounded alone, it gets
+  multiplied by `p_h` first, when the readings are averaged.
+
+**A4. The first two pieces.**
+
+```text
+C/m_Q − P_g = (P_g + ε_C)/(1 + ε_Q) − P_g = (ε_C − ε_Q P_g)/(1 + ε_Q)
+
+|C/m_Q − P_g| ≤ (ε̄_C + 185·ε̄_Q)/1 − ε̄_Q
+|log m_Q|     ≤ ε̄_Q/(1 − ε̄_Q)
+```
+
+The second bound uses `|log(1 + ε)| ≤ |ε|/(1 − |ε|)` for `|ε| < 1`:
+
+- If `ε ≥ 0`: `log(1 + ε) ≤ ε`
+- If `ε < 0`: `−log(1 − |ε|) = log(1 + |ε|/(1 − |ε|)) ≤ |ε|/(1 − |ε|)`
+
+**A5. Lemma 4: moving a Gaussian slightly moves the plug-in side slightly.** `P_g` and
+`P` are one formula at two Gaussians: `P_g = Γ(m_q, v_q)` and `P = Γ(m_y, v*)`
+
+```text
+Γ(m, v) = ∫N(x; m, v)·[log N(x; m, v) − log π(x) − log N(y; x, R(x))]·dx
+        = ½ log(σ²/v) − ½ + ((m − μ*)² + v)/2σ² + ½ log 2π + Ḡ(m, v)
+
+Ḡ(m, v) = E_τ[G45(m + √v·τ)],    τ standard normal
+```
+
+- The average of `log N(x; m, v)` is `−½ log(2πv) − ½`
+- The average of `−log π` is `½ log(2πσ²) + ((m − μ*)² + v)/2σ²`, by fact F3 of step
+  1.5
+- The likelihood gives the constant `½ log 2π` and the two pieces in `G45`
+
+**Lemma 4.** Take a real reading `y` in the box, and a Gaussian `N(m, v)` with
+`|Δm| ≤ 0.01` and `|ε_v| ≤ 0.01`. Then
+
+```text
+|Γ(m, v) − Γ(m_y, v*)| ≤ |Δm|·(47.8 + |Δm|/2σ²) + 22.8·|ε_v|
+```
+
+Proof. (i) the closed terms
+
+```text
+½|log(1 + ε_v)| ≤ ½|ε_v|/(1 − |ε_v|) ≤ 0.506|ε_v|
+|(m − μ*)² − (m_y − μ*)²|/2σ² = |Δm|·|2(m_y − μ*) + Δm|/2σ²
+                              ≤ |Δm|·(9/s_p + |Δm|/2σ²)
+|v − v*|/2σ² = v*|ε_v|/2σ² = |ε_v|/s_p² ≤ ½|ε_v|
+```
+
+The middle bound uses `|m_y − μ*| = K*|y − μ*| ≤ 9σ²/s_p`. And `9/s_p ≤ 6.37`
+
+(ii) The slope of `G45`
+
+```text
+G45′(x) = R′/2R − (y − x)/R − (y − x)²·R′/2R²
+
+|R′/R| = 0.2|x|/(1 + 0.1x²) ≤ √0.1           since 1 + 0.1x² − 2√0.1|x|
+                                              = (1 − √0.1·|x|)² ≥ 0
+|G45′(x)| ≤ 0.159 + |y − x| + 0.159(y − x)²   using R ≥ 1 & √0.1/2 ≤ 0.159
+```
+
+(iii) Couple the two Gaussians. Use the same `τ` for both: `x = m_y + √v*·τ` &
+`x′ = m + √v·τ`
+
+```text
+|x′ − x| ≤ |Δm| + 0.63|ε_v|·|τ|               … |√(1 + ε_v) − 1| ≤ |ε_v|, & √v* ≤ 0.63
+
+|y − x| and |y − x′| ≤ 12.74 + 0.64|τ|        … |y − m_y| = (1 − K*)|y − μ*| ≤ 18/s_p ≤ 12.73
+```
+
+Every point between `x` and `x′` is then within `W = 12.74 + 0.64|τ|` of `y`. By the
+mean value theorem:
+
+```text
+|G45(x′) − G45(x)| ≤ [0.159 + W + 0.159W²]·|x′ − x|
+                   ≤ [38.71 + 3.24|τ| + 0.066τ²]·(|Δm| + 0.63|ε_v|·|τ|)
+```
+
+(iv) Average over `τ`. Use `E|τ| = √(2/π) ≤ 0.8`, `E[τ²] = 1` and
+`E|τ|³ = 2√(2/π) ≤ 1.6`
+
+```text
+|Ḡ(m, v) − Ḡ(m_y, v*)| ≤ |Δm|·(38.71 + 3.24·0.8 + 0.066)
+                         + 0.63|ε_v|·(38.71·0.8 + 3.24 + 0.066·1.6)
+                       ≤ 41.4|Δm| + 21.7|ε_v|
+```
+
+Add (i) & (iv): `6.37 + 41.4 ≤ 47.8` & `0.506 + 0.5 + 21.7 ≤ 22.8`.
+
+- Why 0.01. The lemma is wide on purpose. Float roundoff moves the Gaussian further
+  than this bit does, and the lemma is wide enough to be used again when roundoff is
+  bounded.
+- Factor given away. Every reading is charged as the outermost one. Because the moves
+  are about `1e−29` so it costs nothing here.
+
+**A6. How far the engine's Gaussian sits from the exact one.** Write
+`ŝ² = σ²(1 + ε_s)` and `R̂ = 2(1 + ε_R)`. Step 1.6 part B gives `|ε_s| ≤ 3e−30` and
+`|ε_R| ≤ 2e−32`. This is so both are at most `ε = 3e−30`.
+
+```text
+(ŝ² + R̂)/(σ² + 2) = 1 + K*ε_s + (1 − K*)ε_R      a weighted average, so within ε of 1
+
+v_q/v* = (1 + ε_s)(1 + ε_R)/(1 + K*ε_s + (1 − K*)ε_R)
+         ⇒ |ε_v| ≤ (3ε + ε²)/(1 − ε) ≤ 4ε = 1.2e−29
+K/K*   = (1 + ε_s)/(1 + K*ε_s + (1 − K*)ε_R)
+         ⇒ |K/K* − 1| ≤ 2ε/(1 − ε) ≤ 3ε ≤ 1e−29
+
+m_q − m_y   = (1 − K)(μ̂ − μ*) + (K − K*)(y − μ*)
+|m_q − m_y| ≤ 6e−32 + 1e−29·K*·9s_p ≤ 6e−32 + 1e−29·2.8 ≤ 2.9e−29
+```
+
+- `K*·9s_p = 9σ²/s_p ≤ 2.8`
+- Both moves are far inside Lemma 4's 0.01. So…
+
+```text
+|P_g − P| ≤ 2.9e−29·47.8 + 22.8·1.2e−29 ≤ 2e−27
+```
+
+The `|Δm|²/2σ²` term is under `1e−52`
+
+**A7. The result.**
+
+```text
+|e_q(y)| ≤ ē_q := (ε̄_C + 186·ε̄_Q)/(1 − ε̄_Q) + 2e−27      at every reading in the box
+```
+
+[Table produced in python]
+
+- Up to `σ = 0.084`, Lemma 4's `2e−27` is most of its bound. Above that, the
+  posterior's tails at the extreme readings take over.
+
+Result. This means: on the plug-in side, the engine's divergence at any reading is
+within `2.5e−16` nats of exact.
+
+### Part B: the average over readings
+
+The value the engine reports is a ratio of two sums over the 401 readings (step 0, row
+6). Here, we're comparing each sum with the exact integral over the observation box,
+then we carry both errors through the division. The result bounds `|value − E_box|`,
+where `E_box` is the exact average over the box alone. All of it is in exact
+arithmetic. Float roundoff isn't covered here, I'm saving that for its own part or
+section. Same with readings outside that box
+
+New Symbols we need
+
+```text
+T_h(f)          the trapezoid sum of f over the 401 readings
+f_D, f_N        Step 1.8 Part A's exact integrands, p* & p*·KL
+N_g, D_g        the engine's two sums over readings, each times m_π, which cancels in
+                the ratio (A1): Σ_y p_h·KL_grid & Σ_y p_h
+N_box, D_box    the exact integrals of f_N and f_D over the box [a, b]
+E_box           N_box/D_box, the exact average of KL over the box
+P_out           the chance of reading outside the box (step 1.7), so D_box = 1 − P_out
+ε_h(y)          the relative error of p_h at one reading, δ_J/p*
+η_N, η_D        this part's bounds on |N_g − N_box| & |D_g − D_box|
+t               the reading's distance from the prior mean, |y − μ*|
+a_0, a_2        the constants in a ceiling on KL(y) of the form a_0 + a_2t²
+Ē               a ceiling on the exact gap E, and on E_box up to the factor 1/(1 − P_out)
+δ_box           this part's bound on |value − E_box|
+```
+
+**B1 One weighted reading.** from A3, with `p_h = p* + δ_J`:
+
+```text
+p_h KL_grid − p*·KL = δ_J·P + p_h·e_q + (p_h·log p_h − p*·log p*)
+```
+
+**B2**
+
+```text
+|δ_J·P|   ≤ 186|δ_J|              |P| ≤ |P_g| + 2e−27 ≤ 186, from Part A's |P_g| ≤ 185 and A6
+|p_h·e_q| ≤ (p* + |δ_J|)·ē_q      A7
+```
+
+then writing the third piece as:
+
+```text
+p_h log p_h − p* log p* = δ_J·log p* + p_h·log(1 + ε_h)
+```
+
+- Step 1.6 Part E gives `p*(y)` a floor at every reading in the box with the floor
+  being smallest at `σ = 0.7`, where it is at least `1.64e−31`. So
+  `|ε_h| ≤ 1.6e−33/1.64e−31 ≤ 0.01`
+- `p* ≤ (2π)^{−½} < 1`, because `R ≥ 1`. So `|log p*| ≤ log(1/1.64e−31) ≤ 71`
+- `p_h|ε_h| = |δ_J|·(1 + ε_h)`. So A4's log inequality gives
+  `|p_h·log(1 + ε_h)| ≤ |δ_J|·(1 + ε_h)/(1 − |ε_h|) ≤ 1.03|δ_J|`
+
+```text
+|p_h·log p_h − p* log p*| ≤ (71 + 1.03)·|δ_J| ≤ 72.1·|δ_J|
+```
+
+Confirming what Decision 2 said would reach the value. The relative error `ε_h` is
+loose, but it only appears multiplied by `p_h` and the combined product is the absolute
+error `δ_J`. Step 1.6 part E's floor is used once to keep `|ε_h|` under 0.01. Part E's
+relative error was of `m_J`. This one is `p_h`. The two differ by the factor `m_π`,
+which cancels (A1).
+
+Add the three pieces, using `|δ_J| ≤ 1.6e−33` & `186 + 72.1 + ē_q ≤ 259`
+
+```text
+|p_h·KL_grid − p*·KL| ≤ p*(y)·ē_q + (259·1.6e33)      at every reading in the box
+```
+
+**B3. Sum over the readings.** The trapezoid weights are positive and add up to
+`b − a = 18s_p ≤ 28.41`
+
+```text
+|N_g − T_h(f_N)| ≤ ē_q·T_h(p*) + (259·1.6e−33·28.41)
+                 ≤ ē_q·(1 + ε_D) + 1.2e−29
+
+|D_g − T_h(f_D)| ≤ 1.6e−33·28.41 ≤ 4.6e−32
+```
+
+The first bound uses `T_h(p*) = T_h(f_D) ≤ D_box + ε_D ≤ 1 + ε_D`
+
+Step 1.8 bounds each trapezoid sum against its box integral, by `ε_N` & `ε_D` so…
+
+```text
+|N_g − N_box| ≤ η_N := ε_N + ē_q·(1 + ε_D) + 1.2e−29
+|D_g − D_box| ≤ η_D := ε_D + 4.6e−32
+```
+
+The state grid adds at most `2.6e−16` to `ε_N` (its largest, at `σ = 0.7`) and
+`4.6e−32` to `ε_D`
+
+The Table's `η_N` and `η_D` are worked out from the unrounded `ε_N` and `ε_D`, then
+rounded up:
+
+```text
+At σ = 0.7:    7.7542e−11 + 2.4e−16 ≤ 7.8e−11
+At σ = 0.492:  3.9952e12 + 6.2e−19 ≤ 4.0e−12
+```
+
+**B4 The division.**
+
+```text
+value = N_g/D_g                E_box = N_box/D_box
+value − E_box   = [(N_g − N_box) − E_box(D_g − D_box)]/D_g
+|value − E_box| ≤ (η_N + E_box·η_D)/(D_box − η_D)
+```
+
+- `D_g ≥ D_box − η_D > 0`, by B3 and step 1.7.
+- `E_box ≥ 0` because `KL(y) ≥ 0`, which I'll show next in B5.
+- Step 1.7 gives `P_out ≤ 7.6e−11` at every spread. So `D_box − η_D ≥ 1 − 7.7e−11`,
+  with the division costing a factor under `1 + 1e−10`.
+
+**B5 Ceiling on `E_box`.** `E_box` multiplies `η_D`, so it needs a number. We can take
+a real reading `y` at distance `t` from `μ*`.
+
+- `KL(y) ≥ 0`. A divergence between two densities, `q_y` and the exact posterior.
+- `KL(y) = P(y) + log p*(y) ≤ P(y)`, since `p* < 1`
+
+`P(y)` is the average over `τ` of step 1.8 Part A's `G`. If we average it one piece at
+a time:
+
+```text
+Piece of G        Its average                          Reason
+½ log(πs_p²)      itself                               a constant
+−τ²/2             −½                                   E[τ²] = 1
+(x − μ*)²/2σ²     [K*²t² + v*]/2σ²                     exact
+½ log R(x)        ≤ ½ log(1 + 0.1(m_y² + v*))          Jensen's inequality,
+                  ≤ 1 + 0.1K*²t² + 0.05v*              log(1 + u) ≤ u and
+                                                       … m_y² ≤ 20 + 2K*²t²
+(y − x)²/2R(x)    ≤ [(1 − K*)²t² + v*]/2               R ≥ 1
+```
+
+The fourth row uses `m_y² ≤ (μ* + K*t)² ≤ 2μ*² + 2K*²t²` and `μ*² = 10`.
+
+Add the rows, with `v*/2σ² = 1/s_p²`, `K*²/2σ² = σ²/2s_p⁴` and `(1 − K*)²/2 = 2/s_p⁴`:
+
+```text
+0 ≤ KL(y) ≤ a_0 + a_2t²
+a_0 = ½ log(πs_p²) + ½ + 1/s_p² + 0.55v*
+a_2 = (σ² + 4)/2s_p⁴ + 0.1K*²
+```
+
+The reading's second moment about `μ*` follows from step 1.7 Part C's
+`E[(Y − μ*)²|x] = (x − μ*)² + R(x)`:
+
+```text
+∫p*(y)·(y − μ*)²·dy = σ² + 1 + 0.1(10 + σ²) = 2 + 1.1σ²
+
+∴
+
+E     = ∫p*·KL·dy ≤ Ē := a_0 + a_2·(2 + 1.1σ²)
+E_box = N_box/D_box ≤ Ē/(1 − 7.6e−11)
+```
+
+- `N_box ≤ E` because the integrand is never negative.
+- `Ē` grows with `σ`, `w = σ²`:
+
+```text
+dĒ/dw = (11w³ + 116w² + 300w + 280)/(100(w + 2)³) > 0
+```
+
+- `Ē ≤ 3.08`, its value at `σ = 0.7`, covers every spread, so `E_box ≤ 3.1`.
+- Factor given away. At `σ = 0.7` the true gap is about 0.0073, so `Ē` is about 420
+  times too large. It only multiplies `η_D`, so it costs about 3% of the bound.
+
+**B6. The Result.**
+
+```text
+|value − E_box| ≤ δ_box := (η_N + 3.1η_D)·(1 + 1e−10)
+```
+
+See python for results table
+
+These results mean, in exact arithmetic, the value defined by step 0's rows is within
+`8.1e−11` nats of the exact box average. Nearly all of that is step 1.8's reading-grid
+bound: about 97% from `ε_N` & 3% from `ε_D`. The state grid's share is under `2.6e−16`.
+
+### Part C: readings outside the box
+
+Part B compared the engine's value with `E_box`, the exact average over the observation
+box. cpomdp's target is `E`, the exact gap over every reading on the real line.
+Therefore, we need to bound `|E − E_box|`. We use the ceiling on `KL` from B5 and the
+two bounds from step 1.7. It is now, by far too many pages of algebra, in exact
+arithmetic.
+
+New Symbols
+
+```text
+out            the readings outside the box, |y − μ*| > 9s_p
+N_out          the exact integral of p*·KL over those readings
+P̄_out, M̄_2     step 1.7's shell bounds on P_out and M_2
+δ_out          this part's bound on |E − E_box|
+```
+
+**C1. Split the exact gap.**
+
+```text
+E     = N_box + N_out
+E_box = N_box/(1 − P_out)        so N_box = E_box·(1 − P_out)
+
+E − E_box = N_out − E_box P_out
+```
+
+Two opposing drives here. It drops `N_out` from the top & also divides by the box's
+mass. That lifts the average by `E_box P_out`.
+
+**C2. Each piece is non-negative.** `N_out ≥ 0` and `E_box ≥ 0`, because `KL(y) ≥ 0`
+at every reading (B5). So:
+
+```text
+−E_box·P_out ≤ E − E_box ≤ N_out
+
+|E − E_box| ≤ the larger of N_out & E_box·P_out
+```
+
+**C3. 1st piece.** B5's ceiling holds at every real reading, so it also holds outside
+the box:
+
+```text
+N_out ≤ ∫_out p*(y)·(a_0 + a_2t²)·dy
+      = a_0P_out + a_2M_2 ≤ a_0P̄_out + a_2M̄_2
+```
+
+- `∫_out p*·dy = P_out` and `∫_out p*t²·dy = M_2` are step 1.7's definitions
+- This is the use step 1.7's opening said: a & b become `a_0` and `a_2`.
+
+**C4 2nd piece.**
+
+```text
+E_box·P_out ≤ 3.1 P̄_out          E_box ≤ 3.1 from B5
+```
+
+**C5 1st one is larger.** Outside the box `t²` is at least `81s_p² ≥ 162` so the
+second-moment term dominates. At each of the 15 spreads, `a_2M̄_2` alone is more than
+20 times `3.1·P̄_out`. So
+
+```text
+|E − E_box| ≤ δ_out := a_0·P̄_out + a_2·M̄_2
+```
+
+**C6 Results in python.** In exact arithmetic the exact box average is within `6.2e−9`
+nats of the exact gap over every reading. ~97% is the second-moment term `a_2·M̄_2`.
+
+### Part D: the total as a formula
+
+Part B & C each bounded one distance. This bit adds them and the result bounds how far
+the lattice value sits from the exact gap, in exact arithmetic. I want to have the
+formula first to present, recorded in the git history of cpomdp before the number is
+produced.
+
+`D1` is dated 01/01/2027 in the margin.
+
+**D1 The triangle inequality.**
+
+```text
+value − E = (value − E_box) + (E_box − E)
+
+|value − E| ≤ δ_box(σ) + δ_out(σ) =: δ_lat(σ)
+```
+
+**D2 Written out, we have**
+
+```text
+δ_box = (η_N + 3.1η_D)·(1 + 1e−10)          B6
+η_N   = ε_N + ē_q·(1 + ε_D) + 1.2e−29       B3
+η_D   = ε_D + 4.6e−32
+δ_out = a_0P̄_out + a_2·M̄_2
+```
+
+And the trace of error sources are:
+
+```text
+Input                   From                    Error Source
+ε_N, ε_D                step 1.8 part F         S2, the reading grid's spacing
+ē_q, 1.2e−29, 4.6e32    Steps 1.4–1.6, Part A   S1 & S3, the state grids' spacing and
+                                                tails
+P̄_out, M̄_2              Step 1.7                S4, readings outside the box
+a_0, a_2, 3.1           B5                      the ceiling on KL
+```
+
+- Closed form: every input is a formula in `σ` and the lattice constants, or a
+  certified constant. So `δ_lat` is something the check suite can evaluate at the 15
+  spreads
+
+## Step 3: rounding off
+
+So far everything is in exact arithmetic and the engine runs in 64-bit floats so we
+need to decide how to account for that.
+
+Symbols
+
+```text
+value_fl    what the engine returns in 64-bit floats, at one spread, on one machine.
+ρ(σ)        the roundoff error, |value_fl − value|
+ρ̄           the allowance this step declares for ρ
+u           the unit roundoff of 64-bit floats, 2^−53
+γ_n         n·u/(1 − n·u), the standard error factor for a sum of n floats
+δ_ref(σ)    the bound on |value_fl − E|, the actual quantity Gate D4 needs & what all
+            this is for
+```
+
+**3.1 My decision.**
+
+```text
+ρ̄ := 2e−13 nats, at every spread
+
+|value_fl − E| ≤ |value_fl − value| + |value − E| ≤ ρ(σ) + δ_lat(σ)
+δ_ref(σ) := δ_box(σ) + δ_out(σ) + ρ̄           where ρ(σ) ≤ ρ̄
+```
+
+**3.2 declarations and what they mean.** `ρ̄` is declared here (01/01/27), not derived
+so to confirm a check must cover:
+
+- At each of the 15 spreads, on the same machine that runs the gate:
+
+1. run the engine in floats, gives `value_fl`
+2. rebuild step 0's rows on the exact lattice in ball arithmetic, where each number
+   carries a certified error radius → this gives 'value', enclosed to radius `r`.
+3. assert `|value_fl − midpoint| + r ≤ ρ̄`
+
+**3.3 Why this value size.**
+
+- The longest sum the engine forms has `n = 1601` terms, and `γ_1601 ≤ 1.78e−13`
+- The standard analysis bounds a float sum's error by at most `γ_n` times the sum of
+  its terms' absolute values. So `2e−13` is what that gives for one sum whose absolute
+  terms add up to about 1.
+- This sizes the allowance without proving it.
+
+## Step 4: why we did all this, what this licenses
+
+The reason I did this by hand is that the engine runs in JAX, which has no interval
+type, meaning it can't enclose its own error. The bound we've produced is a closed
+form derived on paper, with each step checked by code.
+
+4 Kinds of evidence
+
+```text
+Symbolic          an identity that SymPy reduces to zero
+High precision    a figure worked at sixty digits and rounded a safe way.
+certified         a figure held in an Arb ball. The ball contains the true value
+float             a comparison in 64-bit floats. A last sanity check.
+```
+
+Which bits rest on what:
+
+```text
+Each identity in step 1 to 3             by hand, then symbolic
+Each constant & table entry              by hand / manual in python, then high precision
+Lemma 3, p* has no zeros near the box    a certified grid, plus a hand bound between
+                                         grid points
+The roundoff allowance ρ̄ (step 3)        a certified rebuild against the float engine,
+                                         per run
+δ_ref evaluated at the 15 spreads        high precision, each figure rounded up
+Arguments a test can't touch             by hand only, tests can only really look for
+                                         counter examples
+```
+
+The scan stops here, at its page 70.
 
 ## AMENDMENT 2026-10-11: the strip cap is `√10/2` exactly
 
@@ -2396,3 +2978,216 @@ checks a claim asserted there that has no function of its own.
 | RESULT | The table of `ε_N` and `ε_D`, and that both grow with `σ` | `integrand_sizes.trapezoid_bound`, `integrand_sizes.main` | high-precision |
 | RESULT | `ε_D` sits above the actual trapezoid error on `p*` | `integrand_sizes.denominator_trapezoid_error` | quadrature |
 | RESULT | The trapezoid error on `f_N`, as far as floats measure it, is under `ε_N` | `integrand_sizes.numerator_trapezoid_error` | float |
+
+## RESULT 2027-01-01: steps 2 and 3 checked, apart from the totals
+
+`research/src/research/discretisation_bound/propagation.py`, run with
+
+```text
+uv run --no-sync python -m research.discretisation_bound.propagation
+```
+
+and run from `tests/test_discretisation_bound_propagation.py`. The module asserts every
+claim it prints. Nothing reports a warrant.
+
+**No total is evaluated.** Part D asks for the formula to be on record before the
+number is produced, and the number is mine to run. So nothing in the module
+evaluates `δ_box`, `δ_out`, `δ_lat` or `δ_ref`, and nothing compares any of them with
+the bar. That leaves the notes' figures that need a total unchecked. They are
+`8.1e−11` in B6 with its two shares, "about 3% of the bound" in B5, and `6.2e−9` in C6
+with its share. Every input to the four formulas of D2 is checked below.
+
+**Part A's identities hold in SymPy.** `KL_grid = C/m_Q − log m_Q + log p_h` follows
+from row 5 with `m_J = p_h/m_π`. The split into `e_q` and the predictive side, the
+first piece as `(ε_C − ε_Q·P_g)/(1 + ε_Q)`, and the negative case of the log inequality
+hold too. The closed terms of `Γ(m, v)` are the page's. Lemma 4's proof leans on seven
+identities: the difference of the two squared offsets, `v*/2σ² = 1/s_p²`, the slope of
+`G45`, the square behind `|R′/R| ≤ √0.1`, `√(1 + ε) − 1 = ε/(√(1 + ε) + 1)`, and the
+two absolute moments of `τ`. A6's four identities hold as well.
+
+**Lemma 4's arithmetic.** Each figure of the proof is recomputed from the page's
+figures for the links before it and compared with the page's figure for it. Every
+link holds, from 0.506 through to 47.8 and 22.8.
+
+**Lemma 4 on a grid, in floats.** `Γ` is moved by every pairing of `Δm` and `ε_v` from
+0, ±0.001 and ±0.01, at the two ends of the box and at its centre, at every spread. The
+move comes closest to the lemma's bound at `σ = 0.005`, where it is between 0.85 and
+0.87 of it. At `σ = 0.7` it is under a tenth of it.
+
+**A6 and A7.** Step 1.6's pins are under the page's `6e−32`, `3e−30` and `4e−32` at
+every spread, and the bound on `δ_J` is under `1.6e−33` at every spread. From those the
+page's chain to `|ε_v| ≤ 1.2e−29`, `|K/K* − 1| ≤ 1e−29`, `|m_q − m_y| ≤ 2.9e−29` and
+`|P_g − P| ≤ 2e−27` holds link by link, and the squared term is under `1e−52` at the
+smallest spread, where it is largest. At `σ = 0.7`, `ε̄_Q ≤ 4.5e−19` and
+`ε̄_C ≤ 1.6e−16`, and those two figures put `ē_q` under `2.5e−16`. From the unrounded
+bounds it is `2.36e−16`, rounded up. `ē_q` grows with the spread. Lemma 4's `2e−27` is
+over half of it at the nine spreads up to 0.0842, where it is between 64% and 65%. At
+0.1198 it is between 14% and 16%.
+
+**Part B's identities hold in SymPy.** They are the weighted reading's three pieces,
+the third piece as `δ_J·log p* + p_h·log(1 + ε_h)`, the division of B4, and C1's
+`E − E_box = N_out − E_box·P_out`.
+
+**Part B's figures.** The floor on `p*` is smallest at `σ = 0.7` and is over
+`1.64e−31` there. The chain 0.01, 71, 1.03, 72.1, 259, 28.41, `1.2e−29` and `4.6e−32`
+holds link by link. The largest `P̄_out` is under `7.6e−11`. With the largest `η_D`
+added it is under `7.7e−11`, so the division costs a factor under `1 + 1e−10`. B3's two
+worked lines come out as the page has them, with each figure rounded up. The state
+grid's part of `η_N` is under `2.6e−16` at every spread.
+
+The page leaves its table to Python. These are the module's figures, each rounded up.
+
+| `σ` | `ē_q ≤` | `η_N ≤` | `η_D ≤` |
+| --- | --- | --- | --- |
+| 0.005 | `2.1e−27` | `2.6e−13` | `2.5e−15` |
+| 0.084 | `3.1e−27` | `2.7e−13` | `2.7e−15` |
+| 0.243 | `1.5e−23` | `4.4e−13` | `4.4e−15` |
+| 0.346 | `2.1e−21` | `8.1e−13` | `8.1e−15` |
+| 0.492 | `6.2e−19` | `4.0e−12` | `3.8e−14` |
+| 0.7 | `2.4e−16` | `7.8e−11` | `7.1e−13` |
+
+`η_N` and `η_D` grow with `σ`. To two figures they are the `ε_N` and `ε_D` of the
+RESULT of 2026-12-28, because the state grid adds so little.
+
+**B5.** The table's three exact averages hold in SymPy. So do the square that gives
+`m_y² ≤ 2μ*² + 2K*²t²`, the rows' sum as `a_0 + a_2t²`, the second moment
+`2 + 1.1σ²`, and `dĒ/dw`. `Ē` at `σ = 0.7` is under 3.08, and `Ē` grows over the
+fifteen spreads. On a grid of readings out to `30s_p`, at every spread, `KL(y)` is
+never negative in floats and stays under 0.66 of its ceiling. The engine's gap at
+`σ = 0.7` is 0.0073 on the declared lattice, and `Ē` is 421 times it.
+
+**Part C.** `a_2M̄_2` is between 25 and 27 times `3.1·P̄_out` at every spread, which is
+over the notes' 20. At `σ = 0.7`, with `P_out`, `M_2` and `N_out` each by float
+quadrature, `N_out` is under 0.003 of `a_0P_out + a_2M_2`.
+
+**Step 3.** `γ_1601` is `1.77747e−13`, under the page's `1.78e−13`. The allowance
+`ρ̄ = 2e−13` is a declaration, and step 3.2's check of it is not built here. That check
+runs the float engine beside a ball-arithmetic rebuild on the machine that runs the
+gate, so it belongs with the suite that evaluates `δ_ref`.
+
+## CLARIFICATION 2027-01-01: what the run finds in steps 2 to 4
+
+Items 1 and 2 are slips of the pen, which the typed steps keep. The other items are
+places a reader may stop.
+
+1. **A4's first bound has lost its brackets.** The page reads
+   `(ε̄_C + 185·ε̄_Q)/1 − ε̄_Q`. The identity above it divides the whole bracket by
+   `1 + ε_Q`, so the bound is `(ε̄_C + 185·ε̄_Q)/(1 − ε̄_Q)`, which is the form A7 uses.
+2. **Three figures have lost the minus sign of their exponent.** B2's last line reads
+   `259·1.6e33`, B3's second worked line reads `3.9952e12`, and D2's table reads
+   `4.6e32`. They are `1.6e−33`, `3.9952e−12` and `4.6e−32`, as the same pages have
+   them elsewhere.
+3. **"At `σ = 0.492`" is the fourteenth spread,** 0.4918.
+4. **`2.5e−16` and `2.6e−16` come from rounded figures.** A7's `2.5e−16` is `ē_q` from
+   A2's two rounded figures at `σ = 0.7`. The unrounded bounds give `2.36e−16`. B3's
+   `2.6e−16` is `2.5e−16·(1 + ε_D) + 1.2e−29`, rounded up. Each figure is an upper
+   bound on the one before it.
+5. **The "true gap" of B5's factor** is read in the module from the engine on the
+   declared lattice. The claim needs two figures of it.
+6. **C5 compares two bounds.** `a_2M̄_2` is part of the bound on `N_out`, and
+   `3.1·P̄_out` bounds `E_box·P_out`. The larger of two quantities is at most the larger
+   of their bounds, which is all C5 needs.
+7. **B5's ceiling is used outside the box in C3.** Its argument takes any real reading
+   and never uses the box. The float grid runs to `30s_p`, past the box's `9s_p`, and
+   0.66 is the largest ratio on that grid. It says nothing of readings further out,
+   where float `p*` underflows and the ceiling rests on B5's argument alone.
+8. **Job 4 scores the total against "the prediction".** The scan has no prediction of
+   `δ_ref`, and this entry makes none.
+9. **Step 4's four kinds of evidence against the INDEX's seven.** "Symbolic" is the
+   INDEX's `exact`, and "High precision" is its `high-precision`. The INDEX also
+   separates `quadrature` and `sampled` from `float`. Step 4 says each step is checked
+   by code. The INDEX marks a line that rests on the hand argument alone as `none`,
+   which is the last row of step 4's table.
+10. **Step 4's row for `δ_ref`** describes a check that does not exist yet. So does its
+    row for `ρ̄`.
+11. **"The Route B error plus the tails" in A2.** `propagation.plug_in_error_bound`
+    builds `ē_q` from the tail bounds alone. The RESULT of 2026-12-16 on step 1.6,
+    parts D to F, has the Route B errors under `10^{−404}`, so they change no digit.
+12. **Two lines are typed as I meant them.** Page 59 reads "Confirming Decision 2 said
+    would reach the value", and the typed step has "Confirming what Decision 2 said".
+    Page 65 reads "This is the use step 1.7's opening's a & b become are", with a
+    word crossed out, and the typed step has "step 1.7's opening said: a & b become".
+
+## INDEX 2027-01-01: where each claim of steps 2 and 3 is checked
+
+The same columns and the same kinds of evidence as the two INDEX entries of
+2026-12-18. The functions are in `propagation`. A row whose place is RESULT checks a
+claim the RESULT of 2027-01-01 makes and the notes do not. A row that names `main`
+checks a claim asserted there that has no function of its own. The rows marked "not
+evaluated" are the figures that need a total, which the RESULT explains.
+
+### Step 2, the propagation into the gap
+
+| Where | Claim | Check | Evidence |
+| --- | --- | --- | --- |
+| A1 | `KL_grid = C/m_Q − log m_Q + log p_h`, with `log m_π` cancelling | `propagation.one_reading_residuals` | exact |
+| A1 | `value = Σ_y p_h·KL_grid / Σ_y p_h`, because `1/m_π` is in every term of row 6 | | none |
+| A2 | The pins on `μ̂`, `ŝ²` and `R̂` are under `6e−32`, `3e−30` and `4e−32` at every spread | `propagation.engine_gaussian_chain` | high-precision |
+| A2 | The bound on `δ_J` is under `1.6e−33` at every spread. At `σ = 0.7`, `ε̄_Q ≤ 4.5e−19` and `ε̄_C ≤ 1.6e−16` | `propagation.main` | high-precision |
+| A2 | `P_g` is at most 185 in size, by averaging step 1.6's cap `183 + 2τ²` on `g` with `E[τ²] = 1` | | none |
+| A3 | `KL_grid − KL = e_q + log p_h − log p*` | `propagation.one_reading_residuals` | exact |
+| A3 | The predictive side's bound is about 0.01 at the outermost reading at `σ = 0.7` | `posterior_tails.joint_relative_error` | high-precision |
+| A4 | `C/m_Q − P_g = (ε_C − ε_Q·P_g)/(1 + ε_Q)` | `propagation.one_reading_residuals` | exact |
+| A4 | The two bounds that follow from it, and `log(1 + ε) ≤ ε` | | none |
+| A4 | `−log(1 − a) = log(1 + a/(1 − a))`, the negative case of the log inequality | `propagation.one_reading_residuals` | exact |
+| A5 | The closed terms of `Γ(m, v)` | `propagation.plug_in_side_residual` | exact |
+| Lemma 4 | (i): the difference of the two squared offsets, and `v*/2σ² = 1/s_p²` | `propagation.lemma_four_residuals` | exact |
+| Lemma 4 | (ii): the slope of `G45`, and the square that caps `R′/R` at `√0.1` | `propagation.lemma_four_residuals` | exact |
+| Lemma 4 | (iii): `√(1 + ε) − 1 = ε/(√(1 + ε) + 1)`, which caps the move of `√v` | `propagation.lemma_four_residuals` | exact |
+| Lemma 4 | (i), (ii) and (iv): the inequalities themselves. They are A4's log inequality, the cap on the slope of `G45` from `R ≥ 1`, and the average taken term by term | | none |
+| Lemma 4 | (iii): the coupling, the reach `W`, and the mean value theorem | | none |
+| Lemma 4 | (iv): the first and third absolute moments of `τ` | `propagation.lemma_four_residuals` | exact |
+| Lemma 4 | Every figure of the proof, from 0.506 to 47.8 and 22.8, each from the figures before it | `propagation.lemma_four_chain` | high-precision |
+| Lemma 4 | The lemma itself, for moves up to 0.01 at the box's ends and centre, at every spread | `propagation.lemma_four_margin` | float |
+| A6 | The weighted average, `v_q/v*`, `K/K*` and `m_q − m_y` | `propagation.engine_gaussian_residuals` | exact |
+| A6 | The bounds on `ε_v` and on `K/K* − 1` in terms of `ε`, as inequalities | | none |
+| A6 | `1.2e−29`, `1e−29`, 2.8, `2.9e−29`, `2e−27` and `1e−52`, each from the figures before it | `propagation.engine_gaussian_chain` | high-precision |
+| A7 | `ē_q` as a formula, and that it grows with the spread | `propagation.plug_in_error_bound`, `propagation.main` | high-precision |
+| A7 | `ē_q ≤ 2.5e−16` from A2's two figures at `σ = 0.7` | `propagation.engine_gaussian_chain` | high-precision |
+| A7 | Lemma 4's `2e−27` is most of `ē_q` up to `σ = 0.084`, and not above it | `propagation.main` | high-precision |
+| B1 | The three pieces of `p_h·KL_grid − p*·KL` | `propagation.reading_average_residuals` | exact |
+| B2 | `p_h log p_h − p* log p* = δ_J·log p* + p_h·log(1 + ε_h)` | `propagation.reading_average_residuals` | exact |
+| B2 | The floor on `p*` is smallest at `σ = 0.7` and is at least `1.64e−31` there | `posterior_tails.predictive_floor`, `propagation.main` | high-precision |
+| B2 | 0.01, 71, 1.03, 72.1, 186 and 259, each from the figures before it | `propagation.reading_average_chain` | high-precision |
+| B2 | `p* ≤ (2π)^{−1/2}`, and the three pieces' bounds as inequalities | | none |
+| B3 | `18s_p ≤ 28.41`, `1.2e−29` and `4.6e−32` | `propagation.reading_average_chain` | high-precision |
+| B3 | The trapezoid weights are positive and add up to `b − a`, and `T_h(p*) ≤ 1 + ε_D` | | none |
+| B3 | `η_N` and `η_D` as formulas, and the two worked lines | `propagation.reading_sum_bounds`, `propagation.main` | high-precision |
+| B3 | The state grid adds at most `2.6e−16` to `ε_N` | `propagation.reading_average_chain`, `propagation.main` | high-precision |
+| RESULT | The table of `ē_q`, `η_N` and `η_D`, and that `η_N` and `η_D` grow with `σ` | `propagation.reading_sum_bounds`, `propagation.main` | high-precision |
+| B4 | `value − E_box = [(N_g − N_box) − E_box(D_g − D_box)]/D_g` | `propagation.reading_average_residuals` | exact |
+| B4 | The bound that follows, with `D_g ≥ D_box − η_D > 0` and `E_box ≥ 0` | | none |
+| B4 | `P̄_out ≤ 7.6e−11` at every spread, `D_box − η_D ≥ 1 − 7.7e−11`, and the factor under `1 + 1e−10` | `outside_readings.bounds`, `propagation.reading_average_chain`, `propagation.main` | high-precision |
+| B5 | `KL(y) ≥ 0`, and `KL(y) ≤ P(y)` because `p* < 1` | | none |
+| B5 | The averages in the table's third and fifth rows, and the average of `x²` behind the fourth | `propagation.ceiling_residuals` | exact |
+| B5 | Jensen's inequality and `log(1 + u) ≤ u` in the fourth row | | none |
+| B5 | `2μ*² + 2K*²t² − (μ* + K*t)²` is a square | `propagation.ceiling_residuals` | exact |
+| B5 | The rows add up to `a_0 + a_2t²` | `propagation.divergence_ceiling`, `propagation.ceiling_residuals` | exact |
+| B5 | `0 ≤ KL(y) ≤ a_0 + a_2t²` on a grid of readings out to `30s_p`, at every spread | `propagation.ceiling_margin` | float |
+| B5 | The reading's second moment about `μ*` is `2 + 1.1σ²` | `propagation.ceiling_residuals` | exact |
+| B5 | `E ≤ Ē`, `N_box ≤ E` and `E_box ≤ Ē/(1 − 7.6e−11)` | | none |
+| B5 | `dĒ/dw`, whose numerator and denominator are positive for `w > 0` | `propagation.gap_ceiling`, `propagation.ceiling_residuals` | exact |
+| B5 | `Ē ≤ 3.08` at `σ = 0.7`, and `E_box ≤ 3.1` | `propagation.reading_average_chain` | high-precision |
+| B5 | The gap at `σ = 0.7` is about 0.0073, and `Ē` is about 420 times it | `propagation.main` | float |
+| B5 | `Ē` costs about 3% of the bound. Not evaluated | | none |
+| B6 | `8.1e−11`, and the shares of 97% and 3%. Not evaluated | | none |
+| C1 | `E − E_box = N_out − E_box·P_out` | `propagation.reading_average_residuals` | exact |
+| C2 | The size of `E − E_box` is at most the larger of `N_out` and `E_box·P_out` | | none |
+| C3 | `N_out ≤ a_0P_out + a_2M_2`, at `σ = 0.7` | `propagation.outside_ceiling_ratio` | quadrature |
+| C3 | `P_out ≤ P̄_out` and `M_2 ≤ M̄_2`, from step 1.7 | `outside_readings.bounds` | high-precision |
+| C4 | `E_box·P_out ≤ 3.1·P̄_out`, from B5's `E_box ≤ 3.1` and step 1.7's `P_out ≤ P̄_out` | | none |
+| C5 | `81s_p² ≥ 162` | `propagation.reading_average_chain` | exact |
+| C5 | `a_2M̄_2` is more than 20 times `3.1·P̄_out` at every spread | `propagation.outside_dominance` | high-precision |
+| C5 | So the larger of the two bounds is the first, and `δ_out` bounds the size of `E − E_box` | | none |
+| C6 | `6.2e−9`, and the share of 97%. Not evaluated | | none |
+| D1 | The triangle inequality | | none |
+| D2 | Every input is a formula in `σ` and the lattice constants, or a certified constant | | none |
+
+### Step 3, rounding off
+
+| Where | Claim | Check | Evidence |
+| --- | --- | --- | --- |
+| 3.1 | `ρ̄ = 2e−13` covers the roundoff `ρ(σ)`. A declaration, with its check described in 3.2 and not built | | none |
+| 3.3 | The longest sum the engine forms is the one over the 1601 states | | none |
+| 3.3 | `γ_1601 ≤ 1.78e−13` | `propagation.roundoff_factor`, `propagation.main` | exact |
+| 3.3 | The standard analysis bounds a float sum's error by `γ_n` times the sum of its terms' absolute values | | none |
