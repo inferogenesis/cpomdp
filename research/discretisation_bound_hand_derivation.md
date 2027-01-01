@@ -3021,8 +3021,8 @@ page's chain to `|ε_v| ≤ 1.2e−29`, `|K/K* − 1| ≤ 1e−29`, `|m_q − m_
 smallest spread, where it is largest. At `σ = 0.7`, `ε̄_Q ≤ 4.5e−19` and
 `ε̄_C ≤ 1.6e−16`, and those two figures put `ē_q` under `2.5e−16`. From the unrounded
 bounds it is `2.36e−16`, rounded up. `ē_q` grows with the spread. Lemma 4's `2e−27` is
-over half of it at the nine spreads up to 0.0842, where it is between 64% and 65%. At
-0.1198 it is between 14% and 16%.
+over half of it at each of the nine spreads up to 0.0842. At 0.0842 itself it is
+between 64% and 65%, and at 0.1198 it is between 14% and 16%.
 
 **Part B's identities hold in SymPy.** They are the weighted reading's three pieces,
 the third piece as `δ_J·log p* + p_h·log(1 + ε_h)`, the division of B4, and C1's
@@ -3072,7 +3072,8 @@ places a reader may stop.
 
 1. **A4's first bound has lost its brackets.** The page reads
    `(ε̄_C + 185·ε̄_Q)/1 − ε̄_Q`. The identity above it divides the whole bracket by
-   `1 + ε_Q`, so the bound is `(ε̄_C + 185·ε̄_Q)/(1 − ε̄_Q)`, which is the form A7 uses.
+   `1 + ε_Q`, so the bound is `(ε̄_C + 185·ε̄_Q)/(1 − ε̄_Q)`. A7 adds the bound on
+   `log m_Q` to it, which is why A7 has 186 where this line has 185.
 2. **Three figures have lost the minus sign of their exponent.** B2's last line reads
    `259·1.6e33`, B3's second worked line reads `3.9952e12`, and D2's table reads
    `4.6e32`. They are `1.6e−33`, `3.9952e−12` and `4.6e−32`, as the same pages have
@@ -3089,8 +3090,9 @@ places a reader may stop.
    of their bounds, which is all C5 needs.
 7. **B5's ceiling is used outside the box in C3.** Its argument takes any real reading
    and never uses the box. The float grid runs to `30s_p`, past the box's `9s_p`, and
-   0.66 is the largest ratio on that grid. It says nothing of readings further out,
-   where float `p*` underflows and the ceiling rests on B5's argument alone.
+   `KL` stays under 0.66 of its ceiling on it. That figure says nothing of readings
+   further out, where float `p*` underflows and the ceiling rests on B5's argument
+   alone.
 8. **Job 4 scores the total against "the prediction".** The scan has no prediction of
    `δ_ref`, and this entry makes none.
 9. **Step 4's four kinds of evidence against the INDEX's seven.** "Symbolic" is the
