@@ -29,6 +29,8 @@ STEPS = (
     "Step 1.6",
     "Step 1.7",
     "Step 1.8",
+    "Step 2",
+    "Step 3",
 )
 
 
@@ -59,7 +61,7 @@ def test_every_step_of_part_two_has_a_table():
 
 def test_every_row_states_a_known_kind_of_evidence():
     rows = _rows()
-    assert len(rows) > 170
+    assert len(rows) > 240
     for check, evidence in rows:
         assert evidence in EVIDENCE, (check, evidence)
 
