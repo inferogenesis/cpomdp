@@ -9,9 +9,10 @@ vector). Two properties make this the storage form (DECISIONS.md ADR-012):
   factor node does when it combines its incoming messages — is
   ``(Λ1, h1) + (Λ2, h2) = (Λ1+Λ2, h1+h2)``. No inversion, ever, on this path.
 - **Moment form (mean, covariance) is a view**, computed only at readout
-  (``to_moment``) or when a block of variables must be eliminated
-  (``marginalize`` — the one place an inversion is intrinsic to the
-  operation: it inverts only the eliminated block, never the whole ``Λ``).
+  (``to_moment``), at entry from moment parameters (``from_moment``, which
+  inverts ``Σ``), or when a block of variables must be eliminated
+  (``marginalize``, which inverts only the eliminated block, never the whole
+  ``Λ``).
 """
 
 from collections.abc import Sequence
@@ -23,7 +24,11 @@ from jax import Array
 from jaxtyping import Float64
 from numpy.typing import ArrayLike
 
-from cpomdp._validation import validate_covariance, validate_finite
+from cpomdp._validation import (
+    INFORMATION_FORM_INVERTS,
+    validate_covariance,
+    validate_finite,
+)
 
 __all__ = ["CanonicalGaussian", "likelihood_message"]
 
@@ -41,8 +46,9 @@ class CanonicalGaussian:
       point something reads its moment form).
     - ``potential`` -- h = Σ⁻¹μ. A 1-D vector of length n.
 
-    Built from canonical parameters only. Moment form is a readout view, reached
-    through ``to_moment``.
+    Built directly from canonical parameters, or from moment form via
+    ``from_moment``. Moment form is a readout view, reached through
+    ``to_moment``.
     """
 
     precision: Float64[Array, "n n"]
@@ -134,6 +140,54 @@ class CanonicalGaussian:
             self.precision - other.precision, potential=self.potential - other.potential
         )
 
+    @classmethod
+    def from_moment(cls, mean: ArrayLike, covariance: ArrayLike) -> "CanonicalGaussian":
+        """Build a canonical-form message from moment parameters ``(mean, cov)``.
+
+        Inverts the covariance to recover canonical (information) form::
+
+            Λ = Σ⁻¹        h = Σ⁻¹ μ
+
+        The covariance must be positive-**definite** because converting to
+        canonical form inverts it; singular or indefinite matrices raise
+        ``ValueError``. The potential is computed via a linear solve against Σ
+        rather than multiplying by ``inv(Σ)``.
+
+        Args:
+            mean: μ, shape ``(n,)``. Must be 1-D and finite.
+            covariance: Σ, shape ``(n, n)``. Must be square, symmetric, and
+                positive-definite, matching the length of ``mean``.
+
+        Returns:
+            A ``CanonicalGaussian`` with ``precision = Σ⁻¹`` and
+            ``potential = Σ⁻¹ μ``.
+
+        Raises:
+            ValueError: If ``mean`` is not 1-D or finite, ``covariance`` is not
+                square, symmetric, and positive-definite, or their shapes do not
+                match.
+        """
+        mean_arr = jnp.asarray(mean, dtype=float)
+        cov_arr = jnp.asarray(covariance, dtype=float)
+        if mean_arr.ndim != 1:
+            raise ValueError(f"mean must be 1-D vector, got shape {mean_arr.shape}")
+        validate_finite(mean_arr, "mean")
+        validate_covariance(
+            cov_arr,
+            "covariance",
+            require_definite=True,
+            reason=INFORMATION_FORM_INVERTS,
+        )
+        n = mean_arr.shape[0]
+        if cov_arr.shape != (n, n):
+            raise ValueError(
+                f"covariance must be {n}x{n} to match a {n}-D mean, "
+                f"got shape {cov_arr.shape}"
+            )
+        precision = jnp.linalg.inv(cov_arr)
+        potential = jnp.linalg.solve(cov_arr, mean_arr)
+        return cls._unchecked(precision, potential)
+
     def to_moment(self) -> tuple[Float64[Array, "n"], Float64[Array, "n n"]]:
         """Read out moment form ``(mean, cov)`` from canonical (information) form.
 
@@ -196,8 +250,9 @@ class CanonicalGaussian:
         The kept indices come back in ascending order, whatever order ``over``
         was given in. Only the eliminated block ``Λbb`` is inverted — never the
         whole precision — and it must be positive-definite, else this raises
-        ``ValueError`` (message "positive-definite"). This is the one operation
-        where an inversion is intrinsic to the algebra.
+        ``ValueError`` (message "positive-definite"). Alongside ``to_moment``
+        and ``from_moment``, this is one of the operations where an inversion is
+        intrinsic to the algebra.
         """
         # Two notions of "index" meet here; keep them straight:
         #   (1) the FIXED variable-name → index mapping — slot i (0..n-1) always
