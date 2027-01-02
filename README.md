@@ -81,18 +81,6 @@ That's all you need for normal use.
 
 Importing cpomdp switches JAX to 64-bit floats for the whole process (`jax_enable_x64`). The filter is checked against its oracles to 1e-9, which float32 cannot hold. Every other JAX array in the process then defaults to float64 too, at twice the memory. Turning the flag off again after the import makes beliefs and posteriors come back float32, with no warning.
 
-### Devices / GPU
-
-On a machine with an NVIDIA GPU, a plain `pip install cpomdp` installs the CPU-only `jaxlib` wheel, so importing cpomdp prints a warning from JAX's backend initialisation:
-
-```text
-An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
-```
-
-That warning is benign and does not come from cpomdp itself — CPU is the intended default for the current small-dimension float64 workloads, where GPU dispatch overhead dominates. cpomdp intentionally does not suppress it inside `__init__.py` so genuine environment misconfigurations stay visible.
-
-To silence the message when staying on CPU, set `JAX_PLATFORMS=cpu`. If you do want CUDA acceleration, install a matching CUDA build of JAX (for example `pip install "jax[cuda12]"`).
-
 There's also an optional RxInfer (Julia) backend that the test suite leans on as a correctness oracle. You almost certainly don't need it. If you want it:
 
 ```bash
@@ -102,6 +90,18 @@ pip install "cpomdp[rxinfer]"
 It pulls in a Julia bridge, juliacall, and sets itself up the first time you build an `RxInferBackend`. That first build needs network access. It declares RxInfer to juliapkg, which downloads Julia if it finds none, updates Julia's package registry, and installs and precompiles RxInfer. Expect minutes. The Julia project it builds lives inside your virtual or conda environment, in `julia_env`, or in `~/.julia/environments/pyjuliapkg` on a system Python. After that, each new process pays tens of seconds once to load RxInfer.
 
 To set it up ahead of time, on a cluster node or for a notebook kernel, build one `RxInferBackend` in that environment while it is online. `PYTHON_JULIAPKG_EXE` points juliapkg at a Julia you already have, `PYTHON_JULIAPKG_PROJECT` chooses where the project lives, and `PYTHON_JULIAPKG_OFFLINE=yes` keeps a provisioned environment off the network.
+
+### Devices / GPU
+
+On a machine with an NVIDIA GPU, a plain `pip install cpomdp` installs the CPU-only `jaxlib` wheel, so JAX prints this the first time it uses a device (such as when the first array is built):
+
+```text
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+```
+
+That warning is benign and does not come from cpomdp itself — CPU is the intended default for the current small-dimension float64 workloads, where GPU dispatch overhead dominates. cpomdp intentionally does not suppress it inside `__init__.py` so genuine environment misconfigurations stay visible.
+
+To silence the message when staying on CPU, set `JAX_PLATFORMS=cpu`. If you do want CUDA acceleration, install a matching CUDA build of JAX (for example `pip install "jax[cuda12]"`).
 
 ## Quickstart
 
