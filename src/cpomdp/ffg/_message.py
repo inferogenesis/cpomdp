@@ -9,9 +9,10 @@ vector). Two properties make this the storage form (DECISIONS.md ADR-012):
   factor node does when it combines its incoming messages — is
   ``(Λ1, h1) + (Λ2, h2) = (Λ1+Λ2, h1+h2)``. No inversion, ever, on this path.
 - **Moment form (mean, covariance) is a view**, computed only at readout
-  (``to_moment``) or when a block of variables must be eliminated
-  (``marginalize`` — the one place an inversion is intrinsic to the
-  operation: it inverts only the eliminated block, never the whole ``Λ``).
+  (``to_moment``), at entry from moment parameters (``from_moment``, which
+  inverts ``Σ``), or when a block of variables must be eliminated
+  (``marginalize``, which inverts only the eliminated block, never the whole
+  ``Λ``).
 """
 
 from collections.abc import Sequence
@@ -23,7 +24,11 @@ from jax import Array
 from jaxtyping import Float64
 from numpy.typing import ArrayLike
 
-from cpomdp._validation import validate_covariance, validate_finite
+from cpomdp._validation import (
+    INFORMATION_FORM_INVERTS,
+    validate_covariance,
+    validate_finite,
+)
 
 __all__ = ["CanonicalGaussian", "likelihood_message"]
 
@@ -171,7 +176,7 @@ class CanonicalGaussian:
             cov_arr,
             "covariance",
             require_definite=True,
-            reason="the canonical form inverts it",
+            reason=INFORMATION_FORM_INVERTS,
         )
         n = mean_arr.shape[0]
         if cov_arr.shape != (n, n):
@@ -245,8 +250,9 @@ class CanonicalGaussian:
         The kept indices come back in ascending order, whatever order ``over``
         was given in. Only the eliminated block ``Λbb`` is inverted — never the
         whole precision — and it must be positive-definite, else this raises
-        ``ValueError`` (message "positive-definite"). This is the one operation
-        where an inversion is intrinsic to the algebra.
+        ``ValueError`` (message "positive-definite"). Alongside ``to_moment``
+        and ``from_moment``, this is one of the operations where an inversion is
+        intrinsic to the algebra.
         """
         # Two notions of "index" meet here; keep them straight:
         #   (1) the FIXED variable-name → index mapping — slot i (0..n-1) always

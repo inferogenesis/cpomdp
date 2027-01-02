@@ -196,14 +196,17 @@ class TestFromMoment:
             return msg.precision, msg.potential
 
         eager = CanonicalGaussian.from_moment(mean, cov)
-        jitted_p, jitted_h = jax.jit(build)(jnp.asarray(mean), jnp.asarray(cov))
-        np.testing.assert_allclose(jitted_p, eager.precision, atol=1e-12)
-        np.testing.assert_allclose(jitted_h, eager.potential, atol=1e-12)
+        jitted_precision, jitted_potential = jax.jit(build)(
+            jnp.asarray(mean), jnp.asarray(cov)
+        )
+        np.testing.assert_allclose(jitted_precision, eager.precision, atol=1e-12)
+        np.testing.assert_allclose(jitted_potential, eager.potential, atol=1e-12)
 
     def test_vmap_over_batch(self):
         means = jnp.array([[1.0, 0.0], [0.0, 2.0]])
         covs = jnp.stack([jnp.eye(2), 2.0 * jnp.eye(2)])
         msgs = jax.vmap(CanonicalGaussian.from_moment)(means, covs)
+        np.testing.assert_allclose(msgs.precision, [jnp.eye(2), 0.5 * jnp.eye(2)])
         np.testing.assert_allclose(msgs.potential, [[1.0, 0.0], [0.0, 1.0]])
 
     def test_grad_through_from_moment_and_to_moment(self):
