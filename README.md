@@ -91,6 +91,18 @@ It pulls in a Julia bridge, juliacall, and sets itself up the first time you bui
 
 To set it up ahead of time, on a cluster node or for a notebook kernel, build one `RxInferBackend` in that environment while it is online. `PYTHON_JULIAPKG_EXE` points juliapkg at a Julia you already have, `PYTHON_JULIAPKG_PROJECT` chooses where the project lives, and `PYTHON_JULIAPKG_OFFLINE=yes` keeps a provisioned environment off the network.
 
+### Devices / GPU
+
+On a machine with an NVIDIA GPU, a plain `pip install cpomdp` installs the CPU-only `jaxlib` wheel, so JAX prints this the first time it uses a device (such as when the first array is built):
+
+```text
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+```
+
+That warning is benign and does not come from cpomdp itself — CPU is the intended default for the current small-dimension float64 workloads, where GPU dispatch overhead dominates. cpomdp intentionally does not suppress it inside `__init__.py` so genuine environment misconfigurations stay visible.
+
+To silence the message when staying on CPU, set `JAX_PLATFORMS=cpu`. If you do want CUDA acceleration, install a matching CUDA build of JAX (for example `pip install "jax[cuda12]"`).
+
 ## Quickstart
 
 Here's an agent steering a point mass to a target. It can push the mass and it can see where the mass is, but it never sees the velocity. The filter has to work that out from how the position moves.
